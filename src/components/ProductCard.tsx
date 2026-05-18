@@ -2,44 +2,104 @@ import Image from "next/image";
 import Link from "next/link";
 
 import { Product } from "@/src/types/product";
-import { generateProductSlug } from "@/src/lib/slug";
 
 interface Props {
   product: Product;
 }
 
 export default function ProductCard({ product }: Props) {
-  const productUrl = `/${generateProductSlug(product.name, product.id)}`;
+  const productUrl = `/${product.slug}`;
 
   return (
-    <Link href={productUrl}>
-      <article className="group overflow-hidden rounded-2xl border border-white/10 bg-[#111111] transition duration-300 hover:border-white/20 hover:bg-[#161616]">
-        <div className="relative aspect-square overflow-hidden bg-[#1a1a1a]">
+    <Link href={productUrl} className="group block w-full max-w-sm">
+      <article
+        className="
+          overflow-hidden
+          rounded-3xl
+          border
+          border-gray-200
+          bg-white
+          shadow-sm
+          transition-all
+          duration-300
+          hover:-translate-y-1
+          hover:shadow-2xl
+          hover:border-gray-300
+        "
+      >
+        {/* IMAGE */}
+        <div className="relative aspect-square overflow-hidden bg-gray-100">
           <Image
             src={product.images?.[0]}
             alt={product.name}
-            width={400}
-            height={400}
-            className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+            width={700}
+            height={700}
+            className="
+              h-full
+              w-full
+              object-cover
+              transition-transform
+              duration-500
+              group-hover:scale-105
+            "
           />
         </div>
 
-        <div className="space-y-3 p-5">
+        {/* CONTENT */}
+        <div className="flex flex-col gap-4 p-5">
           <div>
-            <h3 className="line-clamp-1 text-lg font-bold text-white">
+            <h3
+              className="
+                line-clamp-1
+                text-lg
+                font-semibold
+                text-gray-900
+              "
+            >
               {product.name}
             </h3>
 
-            <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-white/55">
+            <p
+              className="
+                mt-2
+                line-clamp-2
+                text-sm
+                leading-relaxed
+                text-gray-500
+              "
+            >
               {product.description}
             </p>
           </div>
 
-          <div className="flex items-center justify-between pt-2">
-            <p className="text-xl font-black text-white">{product.price}€</p>
+          {/* FOOTER */}
+          <div className="flex items-center justify-between">
+            {/*  SOLUCIONAR EL VER EL PRECIO 
+            <p
+              className="
+                text-2xl
+                font-bold
+                tracking-tight
+                text-gray-900
+              "
+            >
+              {product.price}€
+            </p> */}
 
-            <span className="text-sm font-medium text-white/40 transition group-hover:text-white/70">
-              Ver producto →
+            <span
+              className="
+                rounded-full
+                bg-black
+                px-4
+                py-2
+                text-sm
+                font-medium
+                text-white
+                transition
+                group-hover:bg-gray-800
+              "
+            >
+              Ver producto
             </span>
           </div>
         </div>
