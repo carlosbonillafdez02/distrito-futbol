@@ -8,7 +8,12 @@ type CartItem = {
   size?: string;
   version?: string;
   length?: string;
-  customizations?: { label: string; value: string }[];
+
+  customizations?: {
+    label: string;
+    value: string;
+  }[];
+
   product: {
     name: string;
     images?: string[];
@@ -53,6 +58,7 @@ export async function POST(req: Request) {
             item.size && `Talla: ${item.size}`,
             item.version && `Versión: ${item.version}`,
             item.length && `Largo: ${item.length}`,
+
             ...(item.customizations ?? []).map((c) => `${c.label}: ${c.value}`),
           ]
             .filter(Boolean)
@@ -69,10 +75,6 @@ export async function POST(req: Request) {
       mode: "payment",
 
       line_items,
-
-      metadata: {
-        cart: JSON.stringify(cartItems),
-      },
 
       success_url: `${process.env.NEXT_PUBLIC_BASE_URL}/success`,
       cancel_url: `${process.env.NEXT_PUBLIC_BASE_URL}/cart`,

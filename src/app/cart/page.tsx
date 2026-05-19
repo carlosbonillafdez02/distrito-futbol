@@ -133,6 +133,12 @@ export default function CartPage() {
                           {item.version}
                         </span>
                       )}
+
+                      {item.length && (
+                        <span className="rounded-full border border-gray-200 bg-gray-50 px-3 py-1 text-sm text-gray-600">
+                          Largo: {item.length}
+                        </span>
+                      )}
                     </div>
 
                     {/* CUSTOMIZATIONS */}
@@ -172,7 +178,7 @@ export default function CartPage() {
                           -
                         </button>
 
-                        <p className="min-w-[20px] text-center font-bold">
+                        <p className="min-w-5 text-center font-bold">
                           {item.quantity}
                         </p>
 

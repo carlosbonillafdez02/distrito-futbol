@@ -1,6 +1,13 @@
 "use client";
 
-import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
 
 import { CartItem } from "@/src/types/cart";
 
@@ -110,10 +117,10 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   // CLEAR
   // =========================
 
-  const clearCart = () => {
+  const clearCart = useCallback(() => {
     setCart([]);
     localStorage.removeItem("cart");
-  };
+  }, []);
 
   // =========================
   // TOTALS
