@@ -17,8 +17,8 @@ export default function Hero() {
         </p>
 
         <Link
-          href="/catalogo"
-          className="rounded-full bg-white px-8 py-4 font-semibold text-black transition hover:scale-105"
+          href="/#catalogo"
+          className="rounded-full bg-black px-8 py-4 font-semibold text-white transition hover:scale-105"
         >
           Ver colección
         </Link>

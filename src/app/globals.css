@@ -21,7 +21,6 @@ body {
 }
 
 a {
-  color: inherit;
   text-decoration: none;
 }
 
@@ -31,4 +30,8 @@ button {
 
 img {
   user-select: none;
+}
+
+#catalogo {
+  scroll-margin-top: 100px;
 }

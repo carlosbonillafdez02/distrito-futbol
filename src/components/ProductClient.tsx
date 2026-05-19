@@ -6,6 +6,8 @@ import Image from "next/image";
 import Navbar from "@/src/components/Navbar";
 import Footer from "@/src/components/Footer";
 
+import { useCart } from "@/src/context/CartContext";
+
 import { Product } from "@/src/types/product";
 import { ProductVariant } from "@/src/types/variant";
 import { ProductCustomization } from "@/src/types/customization";
@@ -21,6 +23,8 @@ export default function ProductClient({
   variants,
   customizations,
 }: Props) {
+  const { addToCart } = useCart();
+
   // =========================
   // IMAGEN PRINCIPAL
   // =========================
@@ -28,23 +32,37 @@ export default function ProductClient({
   const [selectedImage, setSelectedImage] = useState(product.images?.[0] ?? "");
 
   // =========================
-  // TALLAS ÚNICAS
+  // OPTIONS DINÁMICAS
   // =========================
 
-  const sizes = [
-    ...new Set(
-      variants.map((v) => v.size).filter((v): v is string => Boolean(v)),
-    ),
-  ];
-
-  // =========================
-  // VERSIONES ÚNICAS
-  // =========================
+  const sizes = useMemo(
+    () => [
+      ...new Set(
+        variants
+          .map((variant) => variant.size)
+          .filter((size): size is string => Boolean(size)),
+      ),
+    ],
+    [variants],
+  );
 
   const versions = useMemo(
     () => [
       ...new Set(
-        variants.map((v) => v.version).filter((v): v is string => Boolean(v)),
+        variants
+          .map((variant) => variant.version)
+          .filter((version): version is string => Boolean(version)),
+      ),
+    ],
+    [variants],
+  );
+
+  const lengths = useMemo(
+    () => [
+      ...new Set(
+        variants
+          .map((variant) => variant.length)
+          .filter((length): length is string => Boolean(length)),
       ),
     ],
     [variants],
@@ -62,6 +80,10 @@ export default function ProductClient({
     versions[0] ?? null,
   );
 
+  const [selectedLength, setSelectedLength] = useState<string | null>(
+    lengths[0] ?? null,
+  );
+
   const [customValues, setCustomValues] = useState<Record<number, string>>({});
 
   // =========================
@@ -69,27 +91,35 @@ export default function ProductClient({
   // =========================
 
   const activeVariant = useMemo(() => {
-    return variants.find((variant) => {
-      const sizeMatch = selectedSize ? variant.size === selectedSize : true;
+    return (
+      variants.find((variant) => {
+        const sizeMatch = selectedSize ? variant.size === selectedSize : true;
 
-      const versionMatch =
-        versions.length > 0 ? variant.version === selectedVersion : true;
+        const versionMatch =
+          versions.length > 0 ? variant.version === selectedVersion : true;
 
-      return sizeMatch && versionMatch;
-    });
-  }, [variants, selectedSize, selectedVersion, versions]);
+        const lengthMatch =
+          lengths.length > 0 ? variant.length === selectedLength : true;
+
+        return sizeMatch && versionMatch && lengthMatch;
+      }) ?? null
+    );
+  }, [
+    variants,
+    selectedSize,
+    selectedVersion,
+    selectedLength,
+    versions,
+    lengths,
+  ]);
 
   // =========================
-  // PRECIO BASE
+  // PRECIOS
   // =========================
 
   const basePrice = Number(activeVariant?.price ?? 0);
 
-  // =========================
-  // EXTRAS
-  // =========================
-
-  const extraPrice = useMemo(() => {
+  const customizationPrice = useMemo(() => {
     return customizations.reduce((acc, customization) => {
       const value = customValues[customization.id];
 
@@ -99,21 +129,56 @@ export default function ProductClient({
 
       return acc + Number(customization.extra_price);
     }, 0);
-  }, [customValues, customizations]);
+  }, [customizations, customValues]);
 
-  const totalPrice = basePrice + extraPrice;
+  const totalPrice = basePrice + customizationPrice;
+
+  // =========================
+  // ADD TO CART
+  // =========================
+
+  const handleAddToCart = () => {
+    const cartId = [
+      product.id,
+      selectedSize,
+      selectedVersion,
+      selectedLength,
+      JSON.stringify(customValues),
+    ].join("-");
+
+    addToCart({
+      id: cartId,
+
+      product,
+
+      quantity: 1,
+
+      size: selectedSize,
+
+      version: selectedVersion,
+
+      length: selectedLength,
+
+      customizations: customizations
+        .filter((customization) => customValues[customization.id])
+        .map((customization) => ({
+          label: customization.label,
+          value: customValues[customization.id],
+          price: Number(customization.extra_price),
+        })),
+
+      unitPrice: totalPrice,
+    });
+  };
 
   return (
-    <main className="min-h-screen bg-[#f9fafb] text-gray-900">
+    <main className="min-h-screen bg-[#f9fafb] text-[#111827]">
       <Navbar />
 
-      <section className="mx-auto grid max-w-7xl gap-16 px-6 py-16 lg:grid-cols-2">
-        {/* ========================= */}
+      <section className="mx-auto grid max-w-7xl gap-14 px-6 py-12 lg:grid-cols-2">
         {/* GALERÍA */}
-        {/* ========================= */}
 
-        <div>
-          {/* IMAGEN PRINCIPAL */}
+        <div className="space-y-4">
           <div className="overflow-hidden rounded-3xl border border-gray-200 bg-white">
             <Image
               src={selectedImage}
@@ -125,20 +190,19 @@ export default function ProductClient({
             />
           </div>
 
-          {/* MINIATURAS */}
-          <div className="mt-4 grid grid-cols-4 gap-3">
-            {product.images.map((img, index) => (
+          <div className="grid grid-cols-4 gap-3">
+            {product.images.map((image, index) => (
               <button
                 key={index}
-                onClick={() => setSelectedImage(img)}
-                className={`overflow-hidden rounded-2xl border transition ${
-                  selectedImage === img
+                onClick={() => setSelectedImage(image)}
+                className={`overflow-hidden rounded-2xl border bg-white transition ${
+                  selectedImage === image
                     ? "border-black"
                     : "border-gray-200 hover:border-gray-400"
                 }`}
               >
                 <Image
-                  src={img}
+                  src={image}
                   alt={product.name}
                   width={300}
                   height={300}
@@ -149,37 +213,47 @@ export default function ProductClient({
           </div>
         </div>
 
-        {/* ========================= */}
         {/* INFO */}
-        {/* ========================= */}
 
         <div className="flex flex-col justify-center">
           {/* categorías */}
-          <div className="mb-4 flex flex-wrap gap-2">
-            {product.categories.map((category, index) => (
+
+          <div className="mb-5 flex flex-wrap gap-2">
+            {product.categories?.map((category, index) => (
               <span
                 key={index}
-                className="rounded-full bg-gray-100 px-3 py-1 text-sm font-medium text-gray-600"
+                className="rounded-full border border-gray-200 bg-white px-3 py-1 text-sm font-medium text-gray-600"
               >
                 {category}
               </span>
             ))}
           </div>
 
-          {/* nombre */}
-          <h1 className="text-5xl font-black tracking-tight">{product.name}</h1>
+          {/* título */}
+
+          <h1 className="text-4xl font-black tracking-tight lg:text-5xl">
+            {product.name}
+          </h1>
 
           {/* descripción */}
+
           <p className="mt-5 max-w-xl text-lg leading-relaxed text-gray-500">
             {product.description}
           </p>
 
           {/* precio */}
-          <p className="mt-8 text-4xl font-black">{totalPrice.toFixed(2)}€</p>
 
-          {/* ========================= */}
+          <div className="mt-8">
+            <p className="text-4xl font-black">{totalPrice.toFixed(2)}€</p>
+
+            {customizationPrice > 0 && (
+              <p className="mt-1 text-sm text-gray-500">
+                Incluye personalización
+              </p>
+            )}
+          </div>
+
           {/* TALLAS */}
-          {/* ========================= */}
 
           {sizes.length > 0 && (
             <div className="mt-10">
@@ -192,10 +266,10 @@ export default function ProductClient({
                   <button
                     key={size}
                     onClick={() => setSelectedSize(size)}
-                    className={`rounded-2xl border px-5 py-3 font-medium transition ${
+                    className={`rounded-2xl border px-5 py-3 text-sm font-semibold transition ${
                       selectedSize === size
                         ? "border-black bg-black text-white"
-                        : "border-gray-200 bg-white hover:border-black"
+                        : "border-gray-200 bg-white hover:border-gray-400"
                     }`}
                   >
                     {size}
@@ -205,12 +279,10 @@ export default function ProductClient({
             </div>
           )}
 
-          {/* ========================= */}
           {/* VERSIONES */}
-          {/* ========================= */}
 
           {versions.length > 0 && (
-            <div className="mt-10">
+            <div className="mt-8">
               <p className="mb-4 text-sm font-semibold uppercase tracking-wider text-gray-500">
                 Versión
               </p>
@@ -220,10 +292,10 @@ export default function ProductClient({
                   <button
                     key={version}
                     onClick={() => setSelectedVersion(version)}
-                    className={`rounded-2xl border px-5 py-3 font-medium transition ${
+                    className={`rounded-2xl border px-5 py-3 text-sm font-semibold transition ${
                       selectedVersion === version
                         ? "border-black bg-black text-white"
-                        : "border-gray-200 bg-white hover:border-black"
+                        : "border-gray-200 bg-white hover:border-gray-400"
                     }`}
                   >
                     {version}
@@ -233,9 +305,33 @@ export default function ProductClient({
             </div>
           )}
 
-          {/* ========================= */}
+          {/* LENGTH */}
+
+          {lengths.length > 0 && (
+            <div className="mt-8">
+              <p className="mb-4 text-sm font-semibold uppercase tracking-wider text-gray-500">
+                Longitud
+              </p>
+
+              <div className="flex flex-wrap gap-3">
+                {lengths.map((length) => (
+                  <button
+                    key={length}
+                    onClick={() => setSelectedLength(length)}
+                    className={`rounded-2xl border px-5 py-3 text-sm font-semibold transition ${
+                      selectedLength === length
+                        ? "border-black bg-black text-white"
+                        : "border-gray-200 bg-white hover:border-gray-400"
+                    }`}
+                  >
+                    {length}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
           {/* CUSTOMIZATIONS */}
-          {/* ========================= */}
 
           {customizations.length > 0 && (
             <div className="mt-10 space-y-5">
@@ -246,7 +342,7 @@ export default function ProductClient({
                       {customization.label}
                     </p>
 
-                    <p className="text-sm text-gray-500">
+                    <p className="text-sm font-semibold text-gray-500">
                       +{customization.extra_price}€
                     </p>
                   </div>
@@ -254,29 +350,31 @@ export default function ProductClient({
                   <input
                     type="text"
                     placeholder={customization.label}
-                    className="w-full rounded-2xl border border-gray-200 bg-white px-4 py-3 outline-none transition focus:border-black"
+                    value={customValues[customization.id] ?? ""}
                     onChange={(e) =>
                       setCustomValues((prev) => ({
                         ...prev,
                         [customization.id]: e.target.value,
                       }))
                     }
+                    className="w-full rounded-2xl border border-gray-200 bg-white px-4 py-3 outline-none transition focus:border-black"
                   />
                 </div>
               ))}
             </div>
           )}
 
-          {/* ========================= */}
           {/* BOTONES */}
-          {/* ========================= */}
 
           <div className="mt-12 flex flex-col gap-4 sm:flex-row">
-            <button className="rounded-2xl bg-black px-8 py-4 font-bold text-white transition hover:opacity-90">
+            <button
+              onClick={handleAddToCart}
+              className="rounded-2xl bg-black px-8 py-4 font-bold text-white transition hover:opacity-90"
+            >
               Añadir al carrito
             </button>
 
-            <button className="rounded-2xl border border-gray-300 bg-white px-8 py-4 font-bold transition hover:border-black">
+            <button className="rounded-2xl border border-gray-200 bg-white px-8 py-4 font-bold transition hover:border-gray-400">
               Comprar ahora
             </button>
           </div>

@@ -3,5 +3,6 @@ export type ProductVariant = {
   product_id: number;
   size: string | null;
   version: string | null;
+  length: string | null;
   price: number;
 };

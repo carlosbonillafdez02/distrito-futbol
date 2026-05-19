@@ -11,8 +11,8 @@ export default function Navbar() {
 
         <div className="flex items-center gap-6 text-sm uppercase tracking-wide">
           <Link href="/">Inicio</Link>
-          <Link href="/catalogo">Catálogo</Link>
-          <Link href="/carrito">
+          <Link href="/#catalogo">Catálogo</Link>
+          <Link href="/cart">
             <ShoppingCart />
           </Link>
         </div>
