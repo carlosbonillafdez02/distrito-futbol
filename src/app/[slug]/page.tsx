@@ -31,9 +31,9 @@ export default async function ProductPage({ params }: Props) {
     .select("*")
     .eq("product_id", Number(product.id));
 
-  console.log("PRODUCT", product);
-  console.log("VARIANTS", variants);
-  console.log("CUSTOMIZATIONS", customizations);
+  // console.log("PRODUCT", product);
+  // console.log("VARIANTS", variants);
+  // console.log("CUSTOMIZATIONS", customizations);
 
   return (
     <ProductClient

@@ -5,7 +5,9 @@ import { stripe } from "@/src/lib/stripe";
 import { resend } from "@/src/lib/resend";
 import { supabaseAdmin } from "@/src/lib/supabase-admin";
 
-import { CartItem } from "@/src/types/cart";
+import OrderConfirmationEmail from "@/src/emails/OrderConfirmationEmail";
+
+import { render } from "@react-email/render";
 
 export async function POST(req: Request) {
   const body = await req.text();
@@ -13,7 +15,9 @@ export async function POST(req: Request) {
   const signature = (await headers()).get("stripe-signature");
 
   if (!signature) {
-    return new Response("No signature", { status: 400 });
+    return new Response("No signature", {
+      status: 400,
+    });
   }
 
   let event: Stripe.Event;
@@ -27,7 +31,9 @@ export async function POST(req: Request) {
   } catch (error) {
     console.error("Webhook error:", error);
 
-    return new Response("Webhook Error", { status: 400 });
+    return new Response("Webhook Error", {
+      status: 400,
+    });
   }
 
   // =====================================
@@ -35,122 +41,101 @@ export async function POST(req: Request) {
   // =====================================
 
   if (event.type === "checkout.session.completed") {
-    const session = event.data.object as Stripe.Checkout.Session;
-
-    // =========================
-    // CART ITEMS
-    // =========================
-
-    const cartItems: CartItem[] = JSON.parse(session.metadata?.cart ?? "[]");
-
-    // =========================
-    // CREAR PEDIDO
-    // =========================
-
-    const { data: order, error: orderError } = await supabaseAdmin
-      .from("orders")
-      .insert({
-        stripe_session_id: session.id,
-
-        customer_email: session.customer_details?.email ?? null,
-        customer_name: session.customer_details?.name ?? null,
-        customer_phone: session.customer_details?.phone ?? null,
-
-        shipping_address:
-          (
-            session as Stripe.Checkout.Session & {
-              shipping_details?: {
-                address?: Stripe.Address;
-              };
-            }
-          ).shipping_details?.address ?? null,
-        total: (session.amount_total ?? 0) / 100,
-
-        status: "paid",
-      })
-      .select()
-      .single();
-
-    if (orderError || !order) {
-      console.error("Order error:", orderError);
-
-      return new Response("Order error", { status: 500 });
-    }
-
-    // =========================
-    // CREAR ITEMS
-    // =========================
-
-    const orderItems = cartItems.map((item) => ({
-      order_id: order.id,
-
-      product_id: item.product.id,
-
-      product_name: item.product.name,
-
-      image: item.product.images?.[0] ?? null,
-
-      quantity: item.quantity,
-
-      unit_price: item.unitPrice,
-
-      size: item.size ?? null,
-      version: item.version ?? null,
-      length: item.length ?? null,
-
-      customizations: item.customizations ?? [],
-    }));
-
-    const { error: itemsError } = await supabaseAdmin
-      .from("order_items")
-      .insert(orderItems);
-
-    if (itemsError) {
-      console.error("Items error:", itemsError);
-
-      return new Response("Items error", { status: 500 });
-    }
-
-    // =========================
-    // EMAIL CLIENTE
-    // =========================
-
     try {
-      await resend.emails.send({
-        from: "FutKits <onboarding@resend.dev>",
+      const session = event.data.object as Stripe.Checkout.Session;
 
-        to: session.customer_details?.email ?? "",
+      // =====================================
+      // ORDER ID
+      // =====================================
 
-        subject: "Pedido confirmado - FutKits",
+      const orderId = Number(session.metadata?.order_id);
 
-        html: `
-          <div style="font-family: Arial, sans-serif; padding: 20px;">
-            <h1>¡Gracias por tu pedido! ⚽</h1>
+      if (!orderId) {
+        return new Response("No order id", {
+          status: 400,
+        });
+      }
 
-            <p>
-              Hemos recibido correctamente tu pedido en <strong>FutKits</strong>.
-            </p>
+      // =====================================
+      // RECUPERAR SESIÓN COMPLETA
+      // =====================================
 
-            <p>
-              Estamos preparando tu envío y pronto recibirás más información.
-            </p>
-
-            <p>
-              Si tienes cualquier duda, puedes responder directamente a este email.
-            </p>
-
-            <br />
-
-            <p>
-              Gracias por confiar en FutKits ❤️
-            </p>
-          </div>
-        `,
+      const fullSession = await stripe.checkout.sessions.retrieve(session.id, {
+        expand: ["customer"],
       });
-    } catch (emailError) {
-      console.error("Email error:", emailError);
+
+      // =====================================
+      // SHIPPING ADDRESS
+      // =====================================
+
+      const shippingAddress = fullSession.customer_details?.address ?? null;
+
+      // =====================================
+      // ACTUALIZAR PEDIDO
+      // =====================================
+
+      const { error: updateError } = await supabaseAdmin
+        .from("orders")
+        .update({
+          stripe_session_id: fullSession.id,
+
+          customer_email: fullSession.customer_details?.email ?? null,
+
+          customer_name: fullSession.customer_details?.name ?? null,
+
+          customer_phone: fullSession.customer_details?.phone ?? null,
+
+          shipping_address: shippingAddress,
+
+          status: "paid",
+        })
+        .eq("id", orderId);
+
+      if (updateError) {
+        console.error("Update order error:", updateError);
+
+        return new Response("Update order error", {
+          status: 500,
+        });
+      }
+
+      // =====================================
+      // EMAIL CLIENTE
+      // =====================================
+
+      try {
+        const emailHtml = await render(
+          OrderConfirmationEmail({
+            customerName: fullSession.customer_details?.name ?? "Cliente",
+
+            orderId,
+
+            total: (fullSession.amount_total ?? 0) / 100,
+          }),
+        );
+
+        await resend.emails.send({
+          from: "FutKits <onboarding@resend.dev>",
+
+          to: fullSession.customer_details?.email ?? "",
+
+          subject: `Pedido #${orderId} confirmado - FutKits`,
+
+          html: emailHtml,
+        });
+      } catch (emailError) {
+        console.error("Email error:", emailError);
+      }
+    } catch (error) {
+      console.error("Webhook process error:", error);
+
+      return new Response("Webhook process error", {
+        status: 500,
+      });
     }
   }
 
-  return new Response("OK", { status: 200 });
+  return new Response("OK", {
+    status: 200,
+  });
 }

@@ -1,24 +1,9 @@
 import { NextResponse } from "next/server";
 
 import { stripe } from "@/src/lib/stripe";
+import { supabaseAdmin } from "@/src/lib/supabase-admin";
 
-type CartItem = {
-  quantity: number;
-  unitPrice: number;
-  size?: string;
-  version?: string;
-  length?: string;
-
-  customizations?: {
-    label: string;
-    value: string;
-  }[];
-
-  product: {
-    name: string;
-    images?: string[];
-  };
-};
+import { CartItem } from "@/src/types/cart";
 
 export async function POST(req: Request) {
   try {
@@ -37,11 +22,36 @@ export async function POST(req: Request) {
       );
     }
 
-    // =========================
-    // STRIPE LINE ITEMS
-    // =========================
+    // =====================================
+    // GUARDAR CARRITO TEMPORAL
+    // =====================================
 
-    const line_items = cartItems.map((item: CartItem) => ({
+    const { data: checkoutSession, error: checkoutError } = await supabaseAdmin
+      .from("checkout_sessions")
+      .insert({
+        cart: cartItems,
+      })
+      .select()
+      .single();
+
+    if (checkoutError || !checkoutSession) {
+      console.error(checkoutError);
+
+      return NextResponse.json(
+        {
+          error: "Checkout session error",
+        },
+        {
+          status: 500,
+        },
+      );
+    }
+
+    // =====================================
+    // STRIPE LINE ITEMS
+    // =====================================
+
+    const line_items = cartItems.map((item) => ({
       quantity: item.quantity,
 
       price_data: {
@@ -57,7 +67,7 @@ export async function POST(req: Request) {
           description: [
             item.size && `Talla: ${item.size}`,
             item.version && `Versión: ${item.version}`,
-            item.length && `Largo: ${item.length}`,
+            item.length && `Longitud: ${item.length}`,
 
             ...(item.customizations ?? []).map((c) => `${c.label}: ${c.value}`),
           ]
@@ -67,14 +77,18 @@ export async function POST(req: Request) {
       },
     }));
 
-    // =========================
-    // CREATE SESSION
-    // =========================
+    // =====================================
+    // CREAR SESIÓN STRIPE
+    // =====================================
 
     const session = await stripe.checkout.sessions.create({
       mode: "payment",
 
       line_items,
+
+      metadata: {
+        checkout_session_id: String(checkoutSession.id),
+      },
 
       success_url: `${process.env.NEXT_PUBLIC_BASE_URL}/success`,
       cancel_url: `${process.env.NEXT_PUBLIC_BASE_URL}/cart`,
@@ -90,11 +104,22 @@ export async function POST(req: Request) {
       },
     });
 
+    // =====================================
+    // GUARDAR STRIPE SESSION ID
+    // =====================================
+
+    await supabaseAdmin
+      .from("checkout_sessions")
+      .update({
+        stripe_session_id: session.id,
+      })
+      .eq("id", checkoutSession.id);
+
     return NextResponse.json({
       url: session.url,
     });
   } catch (error) {
-    console.log(error);
+    console.error(error);
 
     return NextResponse.json(
       {
