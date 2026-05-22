@@ -11,6 +11,10 @@ export async function POST(req: Request) {
 
     const cartItems = (body as { items: CartItem[] }).items;
 
+    // =====================================
+    // VALIDAR CARRITO
+    // =====================================
+
     if (!cartItems || cartItems.length === 0) {
       return NextResponse.json(
         {
@@ -23,23 +27,33 @@ export async function POST(req: Request) {
     }
 
     // =====================================
-    // GUARDAR CARRITO TEMPORAL
+    // TOTAL
     // =====================================
 
-    const { data: checkoutSession, error: checkoutError } = await supabaseAdmin
-      .from("checkout_sessions")
+    const total = cartItems.reduce(
+      (acc, item) => acc + item.unitPrice * item.quantity,
+      0,
+    );
+
+    // =====================================
+    // CREAR ORDER PENDING
+    // =====================================
+
+    const { data: order, error: orderError } = await supabaseAdmin
+      .from("orders")
       .insert({
-        cart: cartItems,
+        total,
+        status: "pending",
       })
       .select()
       .single();
 
-    if (checkoutError || !checkoutSession) {
-      console.error(checkoutError);
+    if (orderError || !order) {
+      console.error("Order error:", orderError);
 
       return NextResponse.json(
         {
-          error: "Checkout session error",
+          error: "Order error",
         },
         {
           status: 500,
@@ -66,7 +80,9 @@ export async function POST(req: Request) {
 
           description: [
             item.size && `Talla: ${item.size}`,
+
             item.version && `Versión: ${item.version}`,
+
             item.length && `Longitud: ${item.length}`,
 
             ...(item.customizations ?? []).map((c) => `${c.label}: ${c.value}`),
@@ -78,7 +94,7 @@ export async function POST(req: Request) {
     }));
 
     // =====================================
-    // CREAR SESIÓN STRIPE
+    // STRIPE SESSION
     // =====================================
 
     const session = await stripe.checkout.sessions.create({
@@ -87,10 +103,11 @@ export async function POST(req: Request) {
       line_items,
 
       metadata: {
-        checkout_session_id: String(checkoutSession.id),
+        order_id: String(order.id),
       },
 
       success_url: `${process.env.NEXT_PUBLIC_BASE_URL}/success`,
+
       cancel_url: `${process.env.NEXT_PUBLIC_BASE_URL}/cart`,
 
       billing_address_collection: "required",
@@ -108,12 +125,58 @@ export async function POST(req: Request) {
     // GUARDAR STRIPE SESSION ID
     // =====================================
 
-    await supabaseAdmin
-      .from("checkout_sessions")
+    const { error: updateError } = await supabaseAdmin
+      .from("orders")
       .update({
         stripe_session_id: session.id,
       })
-      .eq("id", checkoutSession.id);
+      .eq("id", order.id);
+
+    if (updateError) {
+      console.error("Update order error:", updateError);
+    }
+
+    // =====================================
+    // CREAR CHECKOUT SESSION EN BD
+    // =====================================
+
+    const checkoutItems = cartItems.map((item) => ({
+      product_id: item.product.id,
+
+      product_name: item.product.name,
+
+      image: item.product.images?.[0] ?? null,
+
+      quantity: item.quantity,
+
+      unit_price: item.unitPrice,
+
+      size: item.size ?? null,
+
+      version: item.version ?? null,
+
+      length: item.length ?? null,
+
+      customizations: item.customizations ?? [],
+    }));
+
+    const { error: checkoutSessionError } = await supabaseAdmin
+      .from("checkout_sessions")
+      .insert({
+        stripe_session_id: session.id,
+
+        order_id: order.id,
+
+        cart_items: checkoutItems,
+      });
+
+    if (checkoutSessionError) {
+      console.error("Checkout session error:", checkoutSessionError);
+    }
+
+    // =====================================
+    // DEVOLVER URL
+    // =====================================
 
     return NextResponse.json({
       url: session.url,
