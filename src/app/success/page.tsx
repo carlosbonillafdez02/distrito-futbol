@@ -1,11 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import Navbar from "@/src/components/Navbar";
-import Footer from "@/src/components/Footer";
+import Navbar from "@/components/Navbar";
+import Footer from "@/components/Footer";
 
 import { Camera, Mail, Music2 } from "lucide-react";
-import { useCart } from "@/src/context/CartContext";
+import { useCart } from "@/context/CartContext";
 import { useEffect } from "react";
 
 export default function SuccessPage() {

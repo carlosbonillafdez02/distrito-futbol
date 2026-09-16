@@ -2,12 +2,9 @@
 
 import Image from "next/image";
 import Link from "next/link";
-
-import Navbar from "@/src/components/Navbar";
-import Footer from "@/src/components/Footer";
-
-import { useCart } from "@/src/context/CartContext";
-import { useRouter } from "next/navigation";
+import Navbar from "@/components/Navbar";
+import Footer from "@/components/Footer";
+import { useCart } from "@/context/CartContext";
 
 export default function CartPage() {
   const {
@@ -19,30 +16,10 @@ export default function CartPage() {
     totalItems,
   } = useCart();
 
-  const router = useRouter();
-
-  const handleCheckout = async () => {
-    try {
-      const res = await fetch("/api/checkout", {
-        method: "POST",
-
-        headers: {
-          "Content-Type": "application/json",
-        },
-
-        body: JSON.stringify({
-          items: cart,
-        }),
-      });
-
-      const data = await res.json();
-
-      if (data.url) {
-        router.push(data.url);
-      }
-    } catch (error) {
-      console.log(error);
-    }
+  const handleCheckout = () => {
+    // Aquí meteremos tu lógica de WhatsApp más adelante
+    console.log("Carrito listo para WhatsApp:", cart);
+    alert("Próximo paso: ¡Checkout por WhatsApp!");
   };
 
   return (
@@ -53,7 +30,6 @@ export default function CartPage() {
         {/* HEADER */}
         <div className="mb-10 flex flex-col gap-3">
           <h1 className="text-4xl font-black tracking-tight">Tu carrito</h1>
-
           <p className="text-gray-500">
             {totalItems} producto{totalItems !== 1 ? "s" : ""} en el carrito
           </p>
@@ -63,11 +39,9 @@ export default function CartPage() {
         {cart.length === 0 && (
           <div className="rounded-3xl border border-gray-200 bg-white p-10 text-center">
             <h2 className="text-2xl font-bold">Tu carrito está vacío</h2>
-
             <p className="mt-3 text-gray-500">
               Añade algunos productos para continuar.
             </p>
-
             <Link
               href="/#catalogo"
               className="mt-6 inline-flex rounded-2xl bg-black px-6 py-4 font-semibold text-white transition hover:opacity-90"
@@ -88,14 +62,21 @@ export default function CartPage() {
                   className="flex flex-col gap-5 rounded-3xl border border-gray-200 bg-white p-5 sm:flex-row"
                 >
                   {/* IMAGE */}
-                  <div className="overflow-hidden rounded-2xl border border-gray-100">
-                    <Image
-                      src={item.product.images[0]}
-                      alt={item.product.name}
-                      width={180}
-                      height={180}
-                      className="aspect-square object-cover"
-                    />
+                  <div className="overflow-hidden rounded-2xl border border-gray-100 bg-gray-50">
+                    {/* MODIFICACIÓN AQUÍ: Comprobamos si existe el array de imágenes y mostramos la primera */}
+                    {item.product.images && item.product.images.length > 0 ? (
+                      <Image
+                        src={item.product.images[0]}
+                        alt={item.product.name}
+                        width={180}
+                        height={180}
+                        className="aspect-square object-cover"
+                      />
+                    ) : (
+                      <div className="flex h-45 w-45 items-center justify-center text-sm text-gray-400">
+                        Sin imagen
+                      </div>
+                    )}
                   </div>
 
                   {/* INFO */}
@@ -106,12 +87,7 @@ export default function CartPage() {
                         <h2 className="text-xl font-bold">
                           {item.product.name}
                         </h2>
-
-                        <p className="mt-1 text-sm text-gray-500">
-                          {item.product.description}
-                        </p>
                       </div>
-
                       <button
                         onClick={() => removeFromCart(item.id)}
                         className="text-sm font-semibold text-red-500 transition hover:opacity-70"
@@ -120,56 +96,27 @@ export default function CartPage() {
                       </button>
                     </div>
 
-                    {/* OPTIONS */}
+                    {/* OPTIONS MVP */}
                     <div className="mt-4 flex flex-wrap gap-2">
-                      {item.size && (
+                      <span className="rounded-full border border-gray-200 bg-gray-50 px-3 py-1 text-sm text-gray-600">
+                        Talla: {item.size}
+                      </span>
+
+                      {item.custom_name && (
                         <span className="rounded-full border border-gray-200 bg-gray-50 px-3 py-1 text-sm text-gray-600">
-                          Talla: {item.size}
+                          Nombre: {item.custom_name}
                         </span>
                       )}
 
-                      {item.version && (
+                      {item.custom_number && (
                         <span className="rounded-full border border-gray-200 bg-gray-50 px-3 py-1 text-sm text-gray-600">
-                          {item.version}
-                        </span>
-                      )}
-
-                      {item.length && (
-                        <span className="rounded-full border border-gray-200 bg-gray-50 px-3 py-1 text-sm text-gray-600">
-                          Largo: {item.length}
+                          Dorsal: {item.custom_number}
                         </span>
                       )}
                     </div>
 
-                    {/* CUSTOMIZATIONS */}
-                    {item.customizations && item.customizations.length > 0 && (
-                      <div className="mt-4 space-y-2">
-                        {item.customizations.map((customization, index) => (
-                          <div
-                            key={index}
-                            className="flex items-center justify-between rounded-2xl border border-gray-100 bg-gray-50 px-4 py-2"
-                          >
-                            <div>
-                              <p className="text-sm font-semibold">
-                                {customization.label}
-                              </p>
-
-                              <p className="text-sm text-gray-500">
-                                {customization.value}
-                              </p>
-                            </div>
-
-                            <p className="text-sm font-semibold">
-                              +{customization.price}€
-                            </p>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-
-                    {/* FOOTER */}
+                    {/* FOOTER (Quantity & Price) */}
                     <div className="mt-auto flex flex-col gap-5 pt-6 sm:flex-row sm:items-center sm:justify-between">
-                      {/* QUANTITY */}
                       <div className="flex items-center gap-3">
                         <button
                           onClick={() => decreaseQuantity(item.id)}
@@ -177,11 +124,9 @@ export default function CartPage() {
                         >
                           -
                         </button>
-
                         <p className="min-w-5 text-center font-bold">
                           {item.quantity}
                         </p>
-
                         <button
                           onClick={() => increaseQuantity(item.id)}
                           className="flex h-10 w-10 items-center justify-center rounded-xl border border-gray-200 bg-white text-lg font-bold transition hover:border-gray-400"
@@ -190,14 +135,12 @@ export default function CartPage() {
                         </button>
                       </div>
 
-                      {/* PRICE */}
                       <div className="text-right">
                         <p className="text-sm text-gray-500">
-                          {item.unitPrice.toFixed(2)}€ unidad
+                          {Number(item.product.price).toFixed(2)}€ unidad
                         </p>
-
                         <p className="text-2xl font-black">
-                          {(item.unitPrice * item.quantity).toFixed(2)}€
+                          {(item.product.price * item.quantity).toFixed(2)}€
                         </p>
                       </div>
                     </div>
@@ -209,37 +152,29 @@ export default function CartPage() {
             {/* SUMMARY */}
             <aside className="h-fit rounded-3xl border border-gray-200 bg-white p-6">
               <h2 className="text-2xl font-black">Resumen</h2>
-
               <div className="mt-8 space-y-4">
                 <div className="flex items-center justify-between">
                   <p className="text-gray-500">Productos</p>
-
                   <p className="font-semibold">{totalItems}</p>
                 </div>
-
                 <div className="flex items-center justify-between">
                   <p className="text-gray-500">Envío</p>
-
                   <p className="font-semibold">Gratis</p>
                 </div>
-
                 <div className="h-px bg-gray-200" />
-
                 <div className="flex items-center justify-between">
                   <p className="text-lg font-bold">Total</p>
-
                   <p className="text-3xl font-black">
                     {totalPrice.toFixed(2)}€
                   </p>
                 </div>
               </div>
 
-              {/* CHECKOUT */}
               <button
                 onClick={handleCheckout}
                 className="mt-8 w-full rounded-2xl bg-black py-4 font-bold text-white transition hover:opacity-90"
               >
-                Finalizar compra
+                Comprar por WhatsApp
               </button>
 
               <Link

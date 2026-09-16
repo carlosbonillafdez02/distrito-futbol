@@ -1,23 +1,10 @@
 import { Product } from "./product";
 
-export type CartItem = {
+export interface CartItem {
   id: string;
-
   product: Product;
-
+  size: string;
+  custom_name?: string;
+  custom_number?: string;
   quantity: number;
-
-  size?: string | null;
-
-  version?: string | null;
-
-  length?: string | null;
-
-  customizations?: {
-    label: string;
-    value: string;
-    price: number;
-  }[];
-
-  unitPrice: number;
-};
+}

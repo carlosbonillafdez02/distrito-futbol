@@ -1,7 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-
-import { Product } from "@/src/types/product";
+import { Product } from "@/types/product";
 
 interface Props {
   product: Product;
@@ -9,6 +8,10 @@ interface Props {
 
 export default function ProductCard({ product }: Props) {
   const productUrl = `/${product.slug}`;
+
+  // Asegurarnos de que siempre sea un array válido
+  const images = product.images || [];
+  const hasMultipleImages = images.length > 1;
 
   return (
     <Link href={productUrl} className="group block w-full max-w-sm">
@@ -27,64 +30,66 @@ export default function ProductCard({ product }: Props) {
           hover:border-gray-300
         "
       >
-        {/* IMAGE */}
+        {/* IMÁGENES */}
         <div className="relative aspect-square overflow-hidden bg-gray-100">
-          <Image
-            src={product.images?.[0]}
-            alt={product.name}
-            width={700}
-            height={700}
-            className="
-              h-full
-              w-full
-              object-cover
-              transition-transform
-              duration-500
-              group-hover:scale-105
-            "
-          />
+          {images.length > 0 ? (
+            <>
+              {/* Imagen principal */}
+              <Image
+                src={images[0]}
+                alt={product.name}
+                fill
+                className={`
+                  object-cover
+                  transition-all
+                  duration-500
+                  group-hover:scale-105
+                  ${hasMultipleImages ? "group-hover:opacity-0" : ""}
+                `}
+              />
+
+              {/* Imagen secundaria (SOLO se renderiza y actúa si realmente hay más de una) */}
+              {hasMultipleImages && (
+                <Image
+                  src={images[1]}
+                  alt={`${product.name} vista alternativa`}
+                  fill
+                  className="
+                    absolute inset-0 
+                    object-cover 
+                    opacity-0 
+                    transition-all 
+                    duration-500 
+                    group-hover:scale-105 
+                    group-hover:opacity-100
+                  "
+                />
+              )}
+            </>
+          ) : (
+            <div className="flex h-full w-full items-center justify-center bg-gray-200 text-gray-400">
+              Sin imagen
+            </div>
+          )}
         </div>
 
-        {/* CONTENT */}
+        {/* CONTENIDO */}
         <div className="flex flex-col gap-4 p-5">
           <div>
-            <h3
-              className="
-                line-clamp-1
-                text-lg
-                font-semibold
-                text-gray-900
-              "
-            >
+            <h3 className="line-clamp-1 text-lg font-semibold text-gray-900">
               {product.name}
             </h3>
 
-            <p
-              className="
-                mt-2
-                line-clamp-2
-                text-sm
-                leading-relaxed
-                text-gray-500
-              "
-            >
+            <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-gray-500">
               {product.description}
             </p>
           </div>
 
-          {/* FOOTER */}
-          <div className="flex items-center justify-between">
-            {/*  SOLUCIONAR EL VER EL PRECIO 
-            <p
-              className="
-                text-2xl
-                font-bold
-                tracking-tight
-                text-gray-900
-              "
-            >
+          {/* FOOTER (Precio y Botón) */}
+          <div className="flex items-center justify-between mt-2">
+            <p className="text-2xl font-bold tracking-tight text-gray-900">
               {product.price}€
-            </p> */}
+            </p>
 
             <span
               className="

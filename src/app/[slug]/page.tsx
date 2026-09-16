@@ -1,6 +1,7 @@
-import ProductClient from "@/src/components/ProductClient";
-import { supabase } from "@/src/lib/supabase";
+import ProductClient from "@/components/ProductClient"; // Asegúrate de que la ruta cuadra con tus alias
+import { supabase } from "@/lib/supabase"; // Asegúrate de que la ruta cuadra con tus alias
 import { notFound } from "next/navigation";
+import { Product } from "@/types/product";
 
 type Props = {
   params: Promise<{
@@ -9,37 +10,23 @@ type Props = {
 };
 
 export default async function ProductPage({ params }: Props) {
+  // En Next.js 15+, params es una promesa, esto está perfecto
   const { slug } = await params;
 
   if (!slug) return notFound();
 
-  const { data: product } = await supabase
+  // 1 SOLA PETICIÓN A SUPABASE. ¡Magia del MVP!
+  const { data: product, error } = await supabase
     .from("products")
     .select("*")
     .eq("slug", slug)
     .single();
 
-  if (!product) return notFound();
+  // Si hay error (ej: no encuentra el slug) o no hay producto, 404.
+  if (error || !product) {
+    return notFound();
+  }
 
-  const { data: variants } = await supabase
-    .from("product_variants")
-    .select("*")
-    .eq("product_id", Number(product.id));
-
-  const { data: customizations } = await supabase
-    .from("product_customizations")
-    .select("*")
-    .eq("product_id", Number(product.id));
-
-  // console.log("PRODUCT", product);
-  // console.log("VARIANTS", variants);
-  // console.log("CUSTOMIZATIONS", customizations);
-
-  return (
-    <ProductClient
-      product={product}
-      variants={variants ?? []}
-      customizations={customizations ?? []}
-    />
-  );
+  // Pasamos solo el producto al cliente
+  return <ProductClient product={product as Product} />;
 }

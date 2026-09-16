@@ -1,8 +1,8 @@
-import Footer from "@/src/components/Footer";
-import Hero from "@/src/components/Hero";
-import Navbar from "@/src/components/Navbar";
-import { supabase } from "@/src/lib/supabase";
-import CatalogClient from "@/src/components/CatalogClient";
+import Footer from "@/components/Footer";
+import Hero from "@/components/Hero";
+import Navbar from "@/components/Navbar";
+import { supabase } from "@/lib/supabase";
+import CatalogClient from "@/components/CatalogClient";
 
 export default async function HomePage() {
   const { data: products, error } = await supabase
@@ -26,7 +26,6 @@ export default async function HomePage() {
       <Navbar />
       <Hero />
       <CatalogClient products={products ?? []} />
-      -
       <Footer />
     </main>
   );

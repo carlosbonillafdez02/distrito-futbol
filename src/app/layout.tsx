@@ -1,5 +1,9 @@
 import "./globals.css";
-import { CartProvider } from "@/src/context/CartContext";
+import { CartProvider } from "@/context/CartContext";
+import { Geist } from "next/font/google";
+import { cn } from "@/lib/utils";
+
+const geist = Geist({ subsets: ["latin"], variable: "--font-sans" });
 
 export default function RootLayout({
   children,
@@ -7,7 +11,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html>
+    <html className={cn("font-sans", geist.variable)}>
       <body>
         <CartProvider>{children}</CartProvider>
       </body>

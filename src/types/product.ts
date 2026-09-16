@@ -1,8 +1,11 @@
 export interface Product {
-  id: number;
+  id: string;
   name: string;
-  images: string[];
-  description: string;
-  categories: string[];
   slug: string;
+  description: string | null;
+  price: number;
+  images: string[];
+  categories?: string[];
+  sizes: string[];
+  is_active: boolean;
 }

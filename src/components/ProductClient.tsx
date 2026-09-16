@@ -1,174 +1,56 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import Image from "next/image";
-
-import Navbar from "@/src/components/Navbar";
-import Footer from "@/src/components/Footer";
-
-import { useCart } from "@/src/context/CartContext";
-
-import { Product } from "@/src/types/product";
-import { ProductVariant } from "@/src/types/variant";
-import { ProductCustomization } from "@/src/types/customization";
+import Navbar from "@/components/Navbar";
+import Footer from "@/components/Footer";
+import { useCart } from "@/context/CartContext";
+import { Product } from "@/types/product";
+import { Check, ShoppingBag } from "lucide-react";
 
 type Props = {
   product: Product;
-  variants: ProductVariant[];
-  customizations: ProductCustomization[];
 };
 
-export default function ProductClient({
-  product,
-  variants,
-  customizations,
-}: Props) {
+export default function ProductClient({ product }: Props) {
   const { addToCart } = useCart();
 
-  // =========================
-  // IMAGEN PRINCIPAL
-  // =========================
+  // Asegurarnos de que siempre sea un array válido
+  const images = product.images || [];
 
-  const [selectedImage, setSelectedImage] = useState(product.images?.[0] ?? "");
-
-  // =========================
-  // OPTIONS DINÁMICAS
-  // =========================
-
-  const sizes = useMemo(
-    () => [
-      ...new Set(
-        variants
-          .map((variant) => variant.size)
-          .filter((size): size is string => Boolean(size)),
-      ),
-    ],
-    [variants],
+  // Estados
+  const [selectedSize, setSelectedSize] = useState<string>(
+    product.sizes?.[0] || "L",
   );
+  const [customName, setCustomName] = useState<string>("");
+  const [customNumber, setCustomNumber] = useState<string>("");
 
-  const versions = useMemo(
-    () => [
-      ...new Set(
-        variants
-          .map((variant) => variant.version)
-          .filter((version): version is string => Boolean(version)),
-      ),
-    ],
-    [variants],
-  );
+  // Estado para controlar qué imagen se ve en grande
+  const [mainImage, setMainImage] = useState<string>(images[0] || "");
 
-  const lengths = useMemo(
-    () => [
-      ...new Set(
-        variants
-          .map((variant) => variant.length)
-          .filter((length): length is string => Boolean(length)),
-      ),
-    ],
-    [variants],
-  );
-
-  // =========================
-  // ESTADO
-  // =========================
-
-  const [selectedSize, setSelectedSize] = useState<string | null>(
-    sizes[0] ?? null,
-  );
-
-  const [selectedVersion, setSelectedVersion] = useState<string | null>(
-    versions[0] ?? null,
-  );
-
-  const [selectedLength, setSelectedLength] = useState<string | null>(
-    lengths[0] ?? null,
-  );
-
-  const [customValues, setCustomValues] = useState<Record<number, string>>({});
-
-  // =========================
-  // VARIANTE ACTIVA
-  // =========================
-
-  const activeVariant = useMemo(() => {
-    return (
-      variants.find((variant) => {
-        const sizeMatch = selectedSize ? variant.size === selectedSize : true;
-
-        const versionMatch =
-          versions.length > 0 ? variant.version === selectedVersion : true;
-
-        const lengthMatch =
-          lengths.length > 0 ? variant.length === selectedLength : true;
-
-        return sizeMatch && versionMatch && lengthMatch;
-      }) ?? null
-    );
-  }, [
-    variants,
-    selectedSize,
-    selectedVersion,
-    selectedLength,
-    versions,
-    lengths,
-  ]);
-
-  // =========================
-  // PRECIOS
-  // =========================
-
-  const basePrice = Number(activeVariant?.price ?? 0);
-
-  const customizationPrice = useMemo(() => {
-    return customizations.reduce((acc, customization) => {
-      const value = customValues[customization.id];
-
-      if (!value || value.trim() === "") {
-        return acc;
-      }
-
-      return acc + Number(customization.extra_price);
-    }, 0);
-  }, [customizations, customValues]);
-
-  const totalPrice = basePrice + customizationPrice;
-
-  // =========================
-  // ADD TO CART
-  // =========================
+  // Estado para la notificación flotante (toast)
+  const [showToast, setShowToast] = useState(false);
 
   const handleAddToCart = () => {
-    const cartId = [
-      product.id,
-      selectedSize,
-      selectedVersion,
-      selectedLength,
-      JSON.stringify(customValues),
-    ].join("-");
+    // Creamos un ID único para el carrito basado en lo que ha elegido
+    const cartItemId = `${product.id}-${selectedSize}-${customName}-${customNumber}`;
 
     addToCart({
-      id: cartId,
-
-      product,
-
+      id: cartItemId,
+      product: product,
       quantity: 1,
-
       size: selectedSize,
-
-      version: selectedVersion,
-
-      length: selectedLength,
-
-      customizations: customizations
-        .filter((customization) => customValues[customization.id])
-        .map((customization) => ({
-          label: customization.label,
-          value: customValues[customization.id],
-          price: Number(customization.extra_price),
-        })),
-
-      unitPrice: totalPrice,
+      custom_name: customName.trim() !== "" ? customName : undefined,
+      custom_number: customNumber.trim() !== "" ? customNumber : undefined,
     });
+
+    // Mostramos la notificación flotante
+    setShowToast(true);
+
+    // La ocultamos automáticamente tras 2.5 segundos
+    setTimeout(() => {
+      setShowToast(false);
+    }, 2500);
   };
 
   return (
@@ -176,93 +58,75 @@ export default function ProductClient({
       <Navbar />
 
       <section className="mx-auto grid max-w-7xl gap-14 px-6 py-12 lg:grid-cols-2">
-        {/* GALERÍA */}
-
+        {/* GALERÍA DE IMÁGENES */}
         <div className="space-y-4">
-          <div className="overflow-hidden rounded-3xl border border-gray-200 bg-white">
-            <Image
-              src={selectedImage}
-              alt={product.name}
-              width={1200}
-              height={1200}
-              className="h-full w-full object-cover"
-              priority
-            />
+          {/* Imagen Principal */}
+          <div className="relative aspect-square overflow-hidden rounded-3xl border border-gray-200 bg-white">
+            {mainImage ? (
+              <Image
+                src={mainImage}
+                alt={product.name}
+                fill
+                className="object-cover"
+                priority
+              />
+            ) : (
+              <div className="flex h-full w-full items-center justify-center bg-gray-100 text-gray-400">
+                Sin imagen
+              </div>
+            )}
           </div>
 
-          <div className="grid grid-cols-4 gap-3">
-            {product.images.map((image, index) => (
-              <button
-                key={index}
-                onClick={() => setSelectedImage(image)}
-                className={`overflow-hidden rounded-2xl border bg-white transition ${
-                  selectedImage === image
-                    ? "border-black"
-                    : "border-gray-200 hover:border-gray-400"
-                }`}
-              >
-                <Image
-                  src={image}
-                  alt={product.name}
-                  width={300}
-                  height={300}
-                  className="aspect-square object-cover"
-                />
-              </button>
-            ))}
-          </div>
+          {/* Miniaturas (Solo se muestran si hay más de 1 imagen) */}
+          {images.length > 1 && (
+            <div className="flex gap-4 overflow-x-auto pb-2 scrollbar-hide">
+              {images.map((img, index) => (
+                <button
+                  key={index}
+                  onClick={() => setMainImage(img)}
+                  className={`
+                    relative aspect-square w-24 shrink-0 overflow-hidden rounded-2xl border-2 transition-all
+                    ${mainImage === img ? "border-black" : "border-transparent opacity-70 hover:opacity-100"}
+                  `}
+                >
+                  <Image
+                    src={img}
+                    alt={`${product.name} vista ${index + 1}`}
+                    fill
+                    className="object-cover"
+                  />
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
-        {/* INFO */}
-
+        {/* INFO DEL PRODUCTO */}
         <div className="flex flex-col justify-center">
-          {/* categorías */}
-
-          <div className="mb-5 flex flex-wrap gap-2">
-            {product.categories?.map((category, index) => (
-              <span
-                key={index}
-                className="rounded-full border border-gray-200 bg-white px-3 py-1 text-sm font-medium text-gray-600"
-              >
-                {category}
-              </span>
-            ))}
-          </div>
-
-          {/* título */}
-
           <h1 className="text-4xl font-black tracking-tight lg:text-5xl">
             {product.name}
           </h1>
 
-          {/* descripción */}
-
-          <p className="mt-5 max-w-xl text-lg leading-relaxed text-gray-500">
-            {product.description}
-          </p>
-
-          {/* precio */}
+          {product.description && (
+            <p className="mt-5 max-w-xl text-lg leading-relaxed text-gray-500">
+              {product.description}
+            </p>
+          )}
 
           <div className="mt-8">
-            <p className="text-4xl font-black">{totalPrice.toFixed(2)}€</p>
-
-            {customizationPrice > 0 && (
-              <p className="mt-1 text-sm text-gray-500">
-                Incluye personalización
-              </p>
-            )}
+            <p className="text-4xl font-black">
+              {Number(product.price).toFixed(2)}€
+            </p>
           </div>
 
           {/* TALLAS */}
-
-          {sizes.length > 0 && (
+          {product.sizes && product.sizes.length > 0 && (
             <div className="mt-10">
               <p className="mb-4 text-sm font-semibold uppercase tracking-wider text-gray-500">
                 Talla
               </p>
-
               <div className="flex flex-wrap gap-3">
-                {sizes.map((size) => (
+                {product.sizes.map((size) => (
                   <button
                     key={size}
                     onClick={() => setSelectedSize(size)}
@@ -279,107 +143,75 @@ export default function ProductClient({
             </div>
           )}
 
-          {/* VERSIONES */}
+          {/* PERSONALIZACIÓN MVP */}
+          <div className="mt-10 space-y-5">
+            <p className="mb-2 text-sm font-semibold uppercase tracking-wider text-gray-500">
+              Personalización (Opcional)
+            </p>
 
-          {versions.length > 0 && (
-            <div className="mt-8">
-              <p className="mb-4 text-sm font-semibold uppercase tracking-wider text-gray-500">
-                Versión
-              </p>
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label className="mb-1 block text-sm font-medium text-gray-700">
+                  Nombre
+                </label>
+                <input
+                  type="text"
+                  placeholder="Ej: BELLINGHAM"
+                  value={customName}
+                  onChange={(e) => setCustomName(e.target.value.toUpperCase())}
+                  className="w-full rounded-2xl border border-gray-200 bg-white px-4 py-3 uppercase outline-none transition focus:border-black"
+                  maxLength={15}
+                />
+              </div>
 
-              <div className="flex flex-wrap gap-3">
-                {versions.map((version) => (
-                  <button
-                    key={version}
-                    onClick={() => setSelectedVersion(version)}
-                    className={`rounded-2xl border px-5 py-3 text-sm font-semibold transition ${
-                      selectedVersion === version
-                        ? "border-black bg-black text-white"
-                        : "border-gray-200 bg-white hover:border-gray-400"
-                    }`}
-                  >
-                    {version}
-                  </button>
-                ))}
+              <div>
+                <label className="mb-1 block text-sm font-medium text-gray-700">
+                  Dorsal
+                </label>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  placeholder="Ej: 5"
+                  value={customNumber}
+                  onChange={(e) =>
+                    setCustomNumber(e.target.value.replace(/[^0-9]/g, ""))
+                  }
+                  className="w-full rounded-2xl border border-gray-200 bg-white px-4 py-3 outline-none transition focus:border-black"
+                  maxLength={2}
+                />
               </div>
             </div>
-          )}
-
-          {/* LENGTH */}
-
-          {lengths.length > 0 && (
-            <div className="mt-8">
-              <p className="mb-4 text-sm font-semibold uppercase tracking-wider text-gray-500">
-                Longitud
-              </p>
-
-              <div className="flex flex-wrap gap-3">
-                {lengths.map((length) => (
-                  <button
-                    key={length}
-                    onClick={() => setSelectedLength(length)}
-                    className={`rounded-2xl border px-5 py-3 text-sm font-semibold transition ${
-                      selectedLength === length
-                        ? "border-black bg-black text-white"
-                        : "border-gray-200 bg-white hover:border-gray-400"
-                    }`}
-                  >
-                    {length}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* CUSTOMIZATIONS */}
-
-          {customizations.length > 0 && (
-            <div className="mt-10 space-y-5">
-              {customizations.map((customization) => (
-                <div key={customization.id}>
-                  <div className="mb-2 flex items-center justify-between">
-                    <p className="font-medium text-gray-700">
-                      {customization.label}
-                    </p>
-
-                    <p className="text-sm font-semibold text-gray-500">
-                      +{customization.extra_price}€
-                    </p>
-                  </div>
-
-                  <input
-                    type="text"
-                    placeholder={customization.label}
-                    value={customValues[customization.id] ?? ""}
-                    onChange={(e) =>
-                      setCustomValues((prev) => ({
-                        ...prev,
-                        [customization.id]: e.target.value,
-                      }))
-                    }
-                    className="w-full rounded-2xl border border-gray-200 bg-white px-4 py-3 outline-none transition focus:border-black"
-                  />
-                </div>
-              ))}
-            </div>
-          )}
+          </div>
 
           {/* BOTONES */}
-
           <div className="mt-12 flex flex-col gap-4 sm:flex-row">
             <button
               onClick={handleAddToCart}
-              className="rounded-2xl bg-black px-8 py-4 font-bold text-white transition hover:opacity-90"
+              className="flex items-center justify-center gap-2 rounded-2xl bg-black px-8 py-4 font-bold text-white transition hover:opacity-90 active:scale-[0.98]"
             >
+              <ShoppingBag className="h-5 w-5" />
               Añadir al carrito
-            </button>
-
-            <button className="rounded-2xl border border-gray-200 bg-white px-8 py-4 font-bold transition hover:border-gray-400">
-              Comprar ahora
             </button>
           </div>
         </div>
       </section>
+
+      {/* Toast flotante de notificación */}
+      <div
+        className={`fixed bottom-6 right-6 z-50 flex items-center gap-3 rounded-2xl bg-black px-5 py-4 text-white shadow-2xl transition-all duration-300 ${
+          showToast
+            ? "translate-y-0 opacity-100 scale-100"
+            : "translate-y-4 opacity-0 scale-95 pointer-events-none"
+        }`}
+      >
+        <div className="flex h-6 w-6 items-center justify-center rounded-full bg-green-500 text-white">
+          <Check className="h-3.5 w-3.5 stroke-3" />
+        </div>
+        <div>
+          <p className="text-sm font-bold">¡Producto añadido!</p>
+          <p className="text-xs text-gray-400 line-clamp-1">{product.name}</p>
+        </div>
+      </div>
 
       <Footer />
     </main>
