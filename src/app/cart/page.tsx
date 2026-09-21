@@ -5,6 +5,12 @@ import Link from "next/link";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { useCart } from "@/context/CartContext";
+import { useState } from "react";
+
+// Importaciones para PayPal, Base de datos y Tipos
+import PayPalButton from "@/components/PayPalButton";
+import { PayPalOrderDetails } from "@/types/paypal";
+import { guardarPedidoPayPal } from "@/actions/pedidos";
 
 export default function CartPage() {
   const {
@@ -14,20 +20,73 @@ export default function CartPage() {
     decreaseQuantity,
     totalPrice,
     totalItems,
+    clearCart,
   } = useCart();
 
-  const handleCheckout = () => {
-    // Aquí meteremos tu lógica de WhatsApp más adelante
-    console.log("Carrito listo para WhatsApp:", cart);
-    alert("Próximo paso: ¡Checkout por WhatsApp!");
+  const [isProcessing, setIsProcessing] = useState(false);
+  const [isSuccess, setIsSuccess] = useState(false);
+
+  const handlePaymentSuccess = async (details: PayPalOrderDetails) => {
+    setIsProcessing(true);
+
+    // SOLUCIÓN: Pasamos los argumentos de forma limpia.
+    // TypeScript validará "details" con la interfaz de PayPal y "cart"
+    // con la interfaz de tu Contexto.
+    const res = await guardarPedidoPayPal(details, cart, totalPrice);
+
+    setIsProcessing(false);
+
+    if (res.success) {
+      clearCart();
+      setIsSuccess(true);
+    } else {
+      alert(
+        "El pago se realizó, pero hubo un error al guardar el pedido. Contáctanos por favor.",
+      );
+    }
   };
+
+  if (isSuccess) {
+    return (
+      <main className="min-h-screen bg-[#f9fafb] text-[#111827]">
+        <Navbar />
+        <section className="mx-auto max-w-2xl px-6 py-24 text-center">
+          <div className="mb-6 text-6xl">🎉</div>
+          <h1 className="mb-4 text-4xl font-black tracking-tight">
+            ¡Pedido completado!
+          </h1>
+          <p className="mb-10 text-lg text-gray-500">
+            Tu pago se ha procesado correctamente. Nos pondremos a preparar las
+            equipaciones de inmediato.
+          </p>
+          <Link
+            href="/#catalogo"
+            className="inline-flex rounded-2xl bg-black px-8 py-4 font-bold text-white transition hover:opacity-90"
+          >
+            Volver a la tienda
+          </Link>
+        </section>
+        <Footer />
+      </main>
+    );
+  }
 
   return (
     <main className="min-h-screen bg-[#f9fafb] text-[#111827]">
       <Navbar />
 
+      {isProcessing && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-white/70 backdrop-blur-sm">
+          <div className="flex flex-col items-center gap-4">
+            <div className="h-12 w-12 animate-spin rounded-full border-4 border-gray-200 border-t-black"></div>
+            <p className="text-lg font-bold animate-pulse">
+              Procesando tu pedido...
+            </p>
+          </div>
+        </div>
+      )}
+
       <section className="mx-auto max-w-7xl px-6 py-12">
-        {/* HEADER */}
         <div className="mb-10 flex flex-col gap-3">
           <h1 className="text-4xl font-black tracking-tight">Tu carrito</h1>
           <p className="text-gray-500">
@@ -35,12 +94,11 @@ export default function CartPage() {
           </p>
         </div>
 
-        {/* EMPTY */}
         {cart.length === 0 && (
           <div className="rounded-3xl border border-gray-200 bg-white p-10 text-center">
             <h2 className="text-2xl font-bold">Tu carrito está vacío</h2>
             <p className="mt-3 text-gray-500">
-              Añade algunos productos para continuar.
+              Añade algunas equipaciones para continuar.
             </p>
             <Link
               href="/#catalogo"
@@ -51,19 +109,15 @@ export default function CartPage() {
           </div>
         )}
 
-        {/* CONTENT */}
         {cart.length > 0 && (
           <div className="grid gap-10 lg:grid-cols-[1fr_400px]">
-            {/* ITEMS */}
             <div className="space-y-5">
               {cart.map((item) => (
                 <article
                   key={item.id}
                   className="flex flex-col gap-5 rounded-3xl border border-gray-200 bg-white p-5 sm:flex-row"
                 >
-                  {/* IMAGE */}
                   <div className="overflow-hidden rounded-2xl border border-gray-100 bg-gray-50">
-                    {/* MODIFICACIÓN AQUÍ: Comprobamos si existe el array de imágenes y mostramos la primera */}
                     {item.product.images && item.product.images.length > 0 ? (
                       <Image
                         src={item.product.images[0]}
@@ -79,9 +133,7 @@ export default function CartPage() {
                     )}
                   </div>
 
-                  {/* INFO */}
                   <div className="flex flex-1 flex-col">
-                    {/* TITLE */}
                     <div className="flex items-start justify-between gap-4">
                       <div>
                         <h2 className="text-xl font-bold">
@@ -96,18 +148,15 @@ export default function CartPage() {
                       </button>
                     </div>
 
-                    {/* OPTIONS MVP */}
                     <div className="mt-4 flex flex-wrap gap-2">
                       <span className="rounded-full border border-gray-200 bg-gray-50 px-3 py-1 text-sm text-gray-600">
                         Talla: {item.size}
                       </span>
-
                       {item.custom_name && (
                         <span className="rounded-full border border-gray-200 bg-gray-50 px-3 py-1 text-sm text-gray-600">
                           Nombre: {item.custom_name}
                         </span>
                       )}
-
                       {item.custom_number && (
                         <span className="rounded-full border border-gray-200 bg-gray-50 px-3 py-1 text-sm text-gray-600">
                           Dorsal: {item.custom_number}
@@ -115,7 +164,6 @@ export default function CartPage() {
                       )}
                     </div>
 
-                    {/* FOOTER (Quantity & Price) */}
                     <div className="mt-auto flex flex-col gap-5 pt-6 sm:flex-row sm:items-center sm:justify-between">
                       <div className="flex items-center gap-3">
                         <button
@@ -149,7 +197,6 @@ export default function CartPage() {
               ))}
             </div>
 
-            {/* SUMMARY */}
             <aside className="h-fit rounded-3xl border border-gray-200 bg-white p-6">
               <h2 className="text-2xl font-black">Resumen</h2>
               <div className="mt-8 space-y-4">
@@ -170,12 +217,15 @@ export default function CartPage() {
                 </div>
               </div>
 
-              <button
-                onClick={handleCheckout}
-                className="mt-8 w-full rounded-2xl bg-black py-4 font-bold text-white transition hover:opacity-90"
-              >
-                Comprar por WhatsApp
-              </button>
+              <div className="mt-8 relative z-0">
+                <PayPalButton
+                  amount={totalPrice}
+                  onSuccess={handlePaymentSuccess}
+                  onError={() =>
+                    alert("Hubo un problema al procesar el pago con PayPal.")
+                  }
+                />
+              </div>
 
               <Link
                 href="/#catalogo"
