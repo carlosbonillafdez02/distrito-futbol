@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Footer from "@/components/Footer";
 import Hero from "@/components/Hero";
 import Navbar from "@/components/Navbar";
@@ -25,7 +26,18 @@ export default async function HomePage() {
     <main className="min-h-screen bg-gray-50 text-gray-900">
       <Navbar />
       <Hero />
-      <CatalogClient products={products ?? []} />
+
+      {/* Envolvemos el componente cliente que usa useSearchParams */}
+      <Suspense
+        fallback={
+          <div className="py-24 text-center text-gray-500">
+            Cargando catálogo...
+          </div>
+        }
+      >
+        <CatalogClient products={products ?? []} />
+      </Suspense>
+
       <Footer />
     </main>
   );
