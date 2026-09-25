@@ -30,7 +30,6 @@ export default function ProductCard({ product }: Props) {
           hover:border-gray-300
         "
       >
-        {/* IMÁGENES */}
         <div className="relative aspect-square overflow-hidden bg-gray-100">
           {images.length > 0 ? (
             <>
@@ -39,6 +38,7 @@ export default function ProductCard({ product }: Props) {
                 src={images[0]}
                 alt={product.name}
                 fill
+                sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
                 className={`
                   object-cover
                   transition-all
@@ -48,12 +48,13 @@ export default function ProductCard({ product }: Props) {
                 `}
               />
 
-              {/* Imagen secundaria (SOLO se renderiza y actúa si realmente hay más de una) */}
+              {/* Imagen secundaria */}
               {hasMultipleImages && (
                 <Image
                   src={images[1]}
                   alt={`${product.name} vista alternativa`}
                   fill
+                  sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
                   className="
                     absolute inset-0 
                     object-cover 

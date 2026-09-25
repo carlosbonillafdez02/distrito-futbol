@@ -88,7 +88,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
   const totalPrice = useMemo(() => {
     return cart.reduce(
-      (acc, item) => acc + item.product.price * item.quantity,
+      (acc, item) => acc + item.price * item.quantity,
       0,
     );
   }, [cart]);

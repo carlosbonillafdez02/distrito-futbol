@@ -26,13 +26,20 @@ export default function CartPage() {
   const [isProcessing, setIsProcessing] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
 
+  // Lógica de cálculo de envío
+  const FREE_SHIPPING_THRESHOLD = 5;
+  const SHIPPING_COST = 4.99;
+
+  const isFreeShipping = totalItems >= FREE_SHIPPING_THRESHOLD;
+  const currentShippingCost = isFreeShipping ? 0 : SHIPPING_COST;
+  const finalTotal = totalPrice + currentShippingCost;
+  const itemsNeededForFreeShipping = FREE_SHIPPING_THRESHOLD - totalItems;
+
   const handlePaymentSuccess = async (details: PayPalOrderDetails) => {
     setIsProcessing(true);
 
-    // SOLUCIÓN: Pasamos los argumentos de forma limpia.
-    // TypeScript validará "details" con la interfaz de PayPal y "cart"
-    // con la interfaz de tu Contexto.
-    const res = await guardarPedidoPayPal(details, cart, totalPrice);
+    // Pasamos el finalTotal para que la base de datos registre lo que realmente se cobró
+    const res = await guardarPedidoPayPal(details, cart, finalTotal);
 
     setIsProcessing(false);
 
@@ -185,10 +192,10 @@ export default function CartPage() {
 
                       <div className="text-right">
                         <p className="text-sm text-gray-500">
-                          {Number(item.product.price).toFixed(2)}€ unidad
+                          {Number(item.price).toFixed(2)}€ unidad
                         </p>
                         <p className="text-2xl font-black">
-                          {(item.product.price * item.quantity).toFixed(2)}€
+                          {(item.price * item.quantity).toFixed(2)}€
                         </p>
                       </div>
                     </div>
@@ -199,27 +206,43 @@ export default function CartPage() {
 
             <aside className="h-fit rounded-3xl border border-gray-200 bg-white p-6">
               <h2 className="text-2xl font-black">Resumen</h2>
-              <div className="mt-8 space-y-4">
+
+              {/* Mensaje sutil para incentivar el envío gratis */}
+              {!isFreeShipping && (
+                <div className="mt-6 rounded-2xl border border-gray-200 bg-gray-50 p-4 text-sm text-gray-600">
+                  <p>
+                    💡 ¡Estás a <strong>{itemsNeededForFreeShipping}</strong>{" "}
+                    equipacion{itemsNeededForFreeShipping !== 1 ? "es" : ""} del{" "}
+                    <strong>envío gratis</strong>!
+                  </p>
+                </div>
+              )}
+
+              <div className="mt-6 space-y-4">
                 <div className="flex items-center justify-between">
                   <p className="text-gray-500">Productos</p>
                   <p className="font-semibold">{totalItems}</p>
                 </div>
                 <div className="flex items-center justify-between">
                   <p className="text-gray-500">Envío</p>
-                  <p className="font-semibold">Gratis</p>
+                  <p className="font-semibold">
+                    {isFreeShipping
+                      ? "Gratis"
+                      : `${currentShippingCost.toFixed(2)}€`}
+                  </p>
                 </div>
                 <div className="h-px bg-gray-200" />
                 <div className="flex items-center justify-between">
                   <p className="text-lg font-bold">Total</p>
                   <p className="text-3xl font-black">
-                    {totalPrice.toFixed(2)}€
+                    {finalTotal.toFixed(2)}€
                   </p>
                 </div>
               </div>
 
               <div className="mt-8 relative z-0">
                 <PayPalButton
-                  amount={totalPrice}
+                  amount={finalTotal}
                   onSuccess={handlePaymentSuccess}
                   onError={() =>
                     alert("Hubo un problema al procesar el pago con PayPal.")

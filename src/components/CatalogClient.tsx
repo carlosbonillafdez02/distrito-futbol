@@ -1,98 +1,291 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, useEffect, useCallback } from "react";
+import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import ProductCard from "@/components/ProductCard";
 import { Product } from "@/types/product";
+import { Search, X, Filter } from "lucide-react";
 
 type Props = {
   products: Product[];
 };
 
-// 🧠 UI vs VALUE (IMPORTANTE)
-const CATEGORIES = [
-  { label: "Fútbol", value: "fútbol" },
-  { label: "Camisetas", value: "camiseta" },
-  { label: "Pantalones", value: "pantalón" },
-  { label: "Chándals", value: "chándal" },
-  { label: "Balones", value: "balón" },
-  { label: "España", value: "españa" },
-  { label: "Selecciones", value: "selección" },
-];
-
 export default function CatalogClient({ products }: Props) {
-  const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
 
-  // 🧠 toggle multi-filtro
-  const toggleCategory = (category: string) => {
-    setSelectedCategories((prev) => {
-      const exists = prev.includes(category);
+  // 1. Leer el estado actual desde la URL
+  const currentSearch = searchParams.get("q") || "";
+  const currentLeague = searchParams.get("league") || "";
+  const currentTeam = searchParams.get("team") || "";
+  const currentCategory = searchParams.get("category") || "";
 
-      if (exists) {
-        const updated = prev.filter((c) => c !== category);
-        return updated;
+  // 2. DECLARAR LAS FUNCIONES PRIMERO (Soluciona el error de "accessed before declared")
+  const updateFilter = useCallback(
+    (key: string, value: string) => {
+      const params = new URLSearchParams(searchParams.toString());
+
+      if (value) {
+        params.set(key, value);
+      } else {
+        params.delete(key);
       }
 
-      return [...prev, category];
-    });
-  };
+      if (key === "league") {
+        params.delete("team");
+      }
 
-  // 🧠 filtro real
+      router.replace(`${pathname}?${params.toString()}`, { scroll: false });
+    },
+    [pathname, router, searchParams], // Dependencias correctas
+  );
+
+  const clearFilters = useCallback(() => {
+    router.replace(pathname, { scroll: false });
+  }, [pathname, router]);
+
+  // 3. ESTADOS LOCALES
+  const [localSearch, setLocalSearch] = useState(currentSearch);
+  const [lastUrlSearch, setLastUrlSearch] = useState(currentSearch);
+  const [isMobileFiltersOpen, setIsMobileFiltersOpen] = useState(false);
+
+  // 4. SINCRONIZAR ESTADO SIN USEEFFECT (Soluciona el error "set-state-in-effect")
+  // Esta es la forma moderna recomendada por React para derivar estado
+  if (currentSearch !== lastUrlSearch) {
+    setLocalSearch(currentSearch);
+    setLastUrlSearch(currentSearch);
+  }
+
+  // 5. EFECTO DEBOUNCE (Ahora con todas sus dependencias)
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (localSearch !== currentSearch) {
+        updateFilter("q", localSearch);
+      }
+    }, 300);
+
+    return () => clearTimeout(timer);
+  }, [localSearch, currentSearch, updateFilter]);
+
+  // ==========================================
+  // LÓGICA DE FILTRADO Y EXTRACCIÓN
+  // ==========================================
+  const availableLeagues = useMemo(() => {
+    const leagues = products.map((p) => p.league).filter(Boolean) as string[];
+    return Array.from(new Set(leagues)).sort();
+  }, [products]);
+
+  const availableTeams = useMemo(() => {
+    const filteredByLeague = currentLeague
+      ? products.filter((p) => p.league === currentLeague)
+      : products;
+
+    const teams = filteredByLeague
+      .map((p) => p.team)
+      .filter(Boolean) as string[];
+    return Array.from(new Set(teams)).sort();
+  }, [products, currentLeague]);
+
+  const availableCategories = useMemo(() => {
+    const categories = products
+      .map((p) => p.category)
+      .filter(Boolean) as string[];
+    return Array.from(new Set(categories)).sort();
+  }, [products]);
+
   const filteredProducts = useMemo(() => {
-    if (!selectedCategories.length) return products;
+    return products.filter((p) => {
+      const matchSearch =
+        currentSearch === "" ||
+        p.name?.toLowerCase().includes(currentSearch.toLowerCase()) ||
+        p.team?.toLowerCase().includes(currentSearch.toLowerCase()) ||
+        (p.tags &&
+          p.tags.some((tag: string) =>
+            tag.toLowerCase().includes(currentSearch.toLowerCase()),
+          ));
 
-    return products.filter((product) =>
-      product.categories?.some((cat) => selectedCategories.includes(cat)),
-    );
-  }, [products, selectedCategories]);
+      const matchLeague = currentLeague === "" || p.league === currentLeague;
+      const matchTeam = currentTeam === "" || p.team === currentTeam;
+      const matchCategory =
+        currentCategory === "" || p.category === currentCategory;
+
+      return matchSearch && matchLeague && matchTeam && matchCategory;
+    });
+  }, [products, currentSearch, currentLeague, currentTeam, currentCategory]);
+
+  const hasActiveFilters =
+    currentSearch || currentLeague || currentTeam || currentCategory;
 
   return (
-    <section id="catalogo" className="mx-auto max-w-7xl px-6 py-20">
-      {/* HEADER */}
-      <div className="mb-10">
-        <p className="mb-3 text-sm font-medium uppercase tracking-[0.25em] text-gray-400">
-          Catálogo
-        </p>
+    <section
+      id="catalogo"
+      className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8"
+    >
+      <div className="mb-10 flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+        <div>
+          <p className="mb-2 text-sm font-semibold uppercase tracking-[0.2em] text-gray-400">
+            Descubre Food Kids
+          </p>
+          <h2 className="text-4xl font-black tracking-tight text-gray-900">
+            Catálogo
+          </h2>
+        </div>
 
-        <h2 className="text-4xl font-bold tracking-tight">Best sellers</h2>
+        <div className="relative flex w-full items-center md:max-w-md">
+          <Search className="absolute left-3 text-gray-400" size={20} />
+          <input
+            type="text"
+            placeholder="Buscar por equipo, jugador, artista, tag..."
+            value={localSearch}
+            onChange={(e) => setLocalSearch(e.target.value)}
+            className="w-full rounded-full border border-gray-300 bg-white py-3 pl-10 pr-4 text-sm outline-none transition-colors focus:border-black focus:ring-1 focus:ring-black"
+          />
+        </div>
       </div>
 
-      {/* ========================= */}
-      {/* CATEGORÍAS */}
-      {/* ========================= */}
-      <div className="mb-10 flex flex-wrap gap-3">
-        {CATEGORIES.map((cat) => {
-          const isActive = selectedCategories.includes(cat.value);
+      <div className="flex flex-col gap-8 lg:flex-row">
+        <button
+          className="flex items-center justify-center gap-2 rounded-lg border border-gray-200 bg-white py-3 font-medium lg:hidden"
+          onClick={() => setIsMobileFiltersOpen(!isMobileFiltersOpen)}
+        >
+          <Filter size={18} />
+          {isMobileFiltersOpen ? "Ocultar filtros" : "Mostrar filtros"}
+        </button>
 
-          return (
-            <button
-              key={cat.value}
-              onClick={() => toggleCategory(cat.value)}
-              className={`rounded-full border px-4 py-2 text-sm transition ${
-                isActive
-                  ? "bg-black text-white border-black"
-                  : "bg-white text-gray-700 border-gray-200 hover:border-black"
-              }`}
-            >
-              {cat.label}
-            </button>
-          );
-        })}
+        <aside
+          className={`w-full shrink-0 lg:w-64 ${
+            isMobileFiltersOpen ? "block" : "hidden lg:block"
+          }`}
+        >
+          <div className="sticky top-24 space-y-8 rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
+            {availableLeagues.length > 0 && (
+              <div>
+                <h3 className="mb-4 text-sm font-bold uppercase tracking-wider text-gray-900">
+                  Competición
+                </h3>
+                <div className="flex flex-col gap-2">
+                  <button
+                    onClick={() => updateFilter("league", "")}
+                    className={`text-left text-sm transition-colors ${currentLeague === "" ? "font-bold text-black" : "text-gray-500 hover:text-black"}`}
+                  >
+                    Todas las competiciones
+                  </button>
+                  {availableLeagues.map((league) => (
+                    <button
+                      key={league}
+                      onClick={() => updateFilter("league", league)}
+                      className={`text-left text-sm transition-colors ${currentLeague === league ? "font-bold text-black" : "text-gray-500 hover:text-black"}`}
+                    >
+                      {league}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {availableTeams.length > 0 && (
+              <div>
+                <h3 className="mb-4 text-sm font-bold uppercase tracking-wider text-gray-900">
+                  Equipo
+                </h3>
+                <div className="flex max-h-48 flex-col gap-2 overflow-y-auto">
+                  <button
+                    onClick={() => updateFilter("team", "")}
+                    className={`text-left text-sm transition-colors ${currentTeam === "" ? "font-bold text-black" : "text-gray-500 hover:text-black"}`}
+                  >
+                    Todos los equipos
+                  </button>
+                  {availableTeams.map((team) => (
+                    <button
+                      key={team}
+                      onClick={() => updateFilter("team", team)}
+                      className={`text-left text-sm transition-colors ${currentTeam === team ? "font-bold text-black" : "text-gray-500 hover:text-black"}`}
+                    >
+                      {team}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {availableCategories.length > 0 && (
+              <div>
+                <h3 className="mb-4 text-sm font-bold uppercase tracking-wider text-gray-900">
+                  Categoría
+                </h3>
+                <div className="flex flex-wrap gap-2">
+                  {availableCategories.map((cat) => (
+                    <button
+                      key={cat}
+                      onClick={() =>
+                        updateFilter(
+                          "category",
+                          currentCategory === cat ? "" : cat,
+                        )
+                      }
+                      className={`rounded-full border px-3 py-1 text-xs transition-colors ${
+                        currentCategory === cat
+                          ? "bg-black text-white border-black"
+                          : "bg-gray-50 text-gray-600 border-gray-200 hover:border-black"
+                      }`}
+                    >
+                      {cat
+                        .replace("_", " ")
+                        .replace(/\b\w/g, (l) => l.toUpperCase())}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {hasActiveFilters && (
+              <button
+                onClick={clearFilters}
+                className="flex w-full items-center justify-center gap-2 rounded-lg bg-gray-100 py-2.5 text-sm font-medium text-red-600 transition-colors hover:bg-red-50 hover:text-red-700"
+              >
+                <X size={16} />
+                Limpiar filtros
+              </button>
+            )}
+          </div>
+        </aside>
+
+        <div className="flex-1">
+          {filteredProducts.length === 0 ? (
+            <div className="flex min-h-100 flex-col items-center justify-center rounded-3xl border border-dashed border-gray-300 bg-white p-12 text-center">
+              <Search className="mb-4 text-gray-300" size={48} />
+              <h3 className="mb-2 text-xl font-bold text-gray-900">
+                Sin resultados
+              </h3>
+              <p className="mb-6 text-gray-500">
+                No hemos encontrado camisetas que coincidan con tu búsqueda.
+              </p>
+              <button
+                onClick={clearFilters}
+                className="rounded-full bg-black px-6 py-2 text-sm font-medium text-white transition-transform hover:scale-105"
+              >
+                Ver todo el catálogo
+              </button>
+            </div>
+          ) : (
+            <>
+              <p className="mb-4 text-sm text-gray-500">
+                Mostrando{" "}
+                <span className="font-bold text-black">
+                  {filteredProducts.length}
+                </span>{" "}
+                productos
+              </p>
+              <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                {filteredProducts.map((product) => (
+                  <ProductCard key={product.id} product={product} />
+                ))}
+              </div>
+            </>
+          )}
+        </div>
       </div>
-
-      {/* ========================= */}
-      {/* PRODUCTS */}
-      {/* ========================= */}
-      {filteredProducts.length === 0 ? (
-        <div className="rounded-3xl border border-dashed border-gray-300 bg-white p-16 text-center">
-          <p className="text-gray-500">No hay productos con esos filtros.</p>
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {filteredProducts.map((product) => (
-            <ProductCard key={product.id} product={product} />
-          ))}
-        </div>
-      )}
     </section>
   );
 }

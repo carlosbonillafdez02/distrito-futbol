@@ -7,4 +7,5 @@ export interface CartItem {
   custom_name?: string;
   custom_number?: string;
   quantity: number;
+  price: number;
 }

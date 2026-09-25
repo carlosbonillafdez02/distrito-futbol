@@ -5,7 +5,10 @@ export interface Product {
   description: string | null;
   price: number;
   images: string[];
-  categories?: string[];
   sizes: string[];
+  league: string;
+  team: string;
+  category: string;
+  tags: string[];
   is_active: boolean;
 }

@@ -72,7 +72,7 @@ export async function guardarPedidoPayPal(
       custom_name: item.custom_name || null,
       custom_number: item.custom_number || null,
       quantity: item.quantity,
-      price_at_time: item.product.price,
+      price_at_time: item.price,
     }));
 
     // 4. Insertar todos los artículos en la tabla 'order_items'
