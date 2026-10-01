@@ -1,189 +1,445 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
+import Image from "next/image";
 import { Product } from "@/types/product";
-import { CartItem } from "@/types/cart"; // 1. Importamos la interfaz centralizada
+import { CartItem } from "@/types/cart";
+import {
+  PRICING_ADDONS,
+  AVAILABLE_PATCHES,
+  KIDS_SIZES,
+  ADULT_SIZES,
+} from "@/lib/constants";
+import { ChevronDown, Check, Ruler, Info } from "lucide-react";
+import SizeGuideModal from "@/components/SizeGuideModal";
 
-interface Props {
+type Props = {
   product: Product;
-  // 2. Usamos Omit porque el ID se genera en el ProductClient
   onAddToCart: (item: Omit<CartItem, "id">) => void;
-}
+  onPriceChange: (price: number) => void;
+};
 
-export default function ProductOptions({ product, onAddToCart }: Props) {
-  const [gender, setGender] = useState<"Hombre" | "Mujer">("Hombre");
-  const [selectedSize, setSelectedSize] = useState<string>("");
+export default function ProductOptions({
+  product,
+  onAddToCart,
+  onPriceChange,
+}: Props) {
+  const [gender, setGender] = useState<"Hombre" | "Mujer" | "Niño">("Hombre");
+  const [version, setVersion] = useState<"Fan" | "Player">("Fan");
+  const [sleeve, setSleeve] = useState<"Corta" | "Larga">("Corta");
+  const [size, setSize] = useState("");
   const [customName, setCustomName] = useState("");
   const [customNumber, setCustomNumber] = useState("");
 
-  const kidSizeKeys = ["14", "16"];
-  const sizes = product.sizes || ["14", "16", "S", "M", "L", "XL", "XXL"];
-  const kidSizes = sizes.filter((s) => kidSizeKeys.includes(s));
-  const adultSizes = sizes.filter((s) => !kidSizeKeys.includes(s));
+  const [selectedPatch, setSelectedPatch] = useState(AVAILABLE_PATCHES[0]);
+  const [isPatchDropdownOpen, setIsPatchDropdownOpen] = useState(false);
 
-  // 3. El cálculo es correcto. Si hay texto en nombre O número, suma 3€
-  const isCustomized = customName.trim() !== "" || customNumber.trim() !== "";
-  const finalPrice = isCustomized
-    ? Number(product.price) + 2.99
-    : Number(product.price);
+  const [isSizeGuideOpen, setIsSizeGuideOpen] = useState(false);
+
+  const dropdownRef = useRef<HTMLDivElement>(null);
+
+  const currentSizes = gender === "Niño" ? KIDS_SIZES : ADULT_SIZES;
+  const isKid = gender === "Niño";
+
+  // Verificamos si el producto soporta estas opciones
+  const productAllowsPlayer = product.has_player_version !== false;
+  const productAllowsPatches = product.has_patches !== false;
+  const productAllowsLongSleeve = product.has_long_sleeve !== false;
+
+  // Las opciones se deshabilitan si es niño O si el producto no las admite
+  const isPlayerDisabled = isKid || !productAllowsPlayer;
+  const isPatchesDisabled = isKid || !productAllowsPatches;
+
+  // La manga larga se deshabilita si el producto no la admite
+  const isLongSleeveDisabled = !productAllowsLongSleeve;
+
+  const handleGenderChange = (newGender: "Hombre" | "Mujer" | "Niño") => {
+    setGender(newGender);
+    const newSizes = newGender === "Niño" ? KIDS_SIZES : ADULT_SIZES;
+    if (!newSizes.includes(size)) {
+      setSize("");
+    }
+
+    // Reseteamos si cambia a niño o si el producto de por sí no lo admite
+    if (newGender === "Niño" || !productAllowsPlayer) {
+      setVersion("Fan");
+    }
+    if (newGender === "Niño" || !productAllowsPatches) {
+      setSelectedPatch(AVAILABLE_PATCHES[0]);
+      setIsPatchDropdownOpen(false);
+    }
+  };
+
+  const currentPrice = useMemo(() => {
+    let newPrice = Number(product.price) || 0;
+
+    // Incremento por ser equipación de niño completa
+    if (isKid) {
+      newPrice += PRICING_ADDONS.KIDS_FULL_KIT;
+    }
+
+    if (version === "Player" && !isPlayerDisabled) {
+      newPrice += PRICING_ADDONS.PLAYER_VERSION;
+    }
+    if (selectedPatch.id !== "none" && !isPatchesDisabled) {
+      newPrice += PRICING_ADDONS.PATCH;
+    }
+
+    if (
+      product.is_customizable &&
+      (customName.trim() !== "" || customNumber.trim() !== "")
+    ) {
+      newPrice += PRICING_ADDONS.CUSTOM_NAME_NUMBER;
+    }
+
+    return newPrice;
+  }, [
+    version,
+    selectedPatch,
+    customName,
+    customNumber,
+    product.price,
+    product.is_customizable,
+    isPlayerDisabled,
+    isPatchesDisabled,
+    isKid,
+  ]);
+
+  useEffect(() => {
+    onPriceChange(currentPrice);
+  }, [currentPrice, onPriceChange]);
+
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (
+        dropdownRef.current &&
+        !dropdownRef.current.contains(event.target as Node)
+      ) {
+        setIsPatchDropdownOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
 
   const handleAddToCart = () => {
-    if (!selectedSize) return;
+    if (!size) return;
 
-    const sizeWithGender = `${gender} - ${selectedSize}`;
-
-    // 4. Construimos el objeto respetando los opcionales de types/cart.ts
-    const cartItem: Omit<CartItem, "id"> = {
+    onAddToCart({
       product,
-      size: sizeWithGender,
-      custom_name: customName.trim() ? customName.trim() : undefined,
-      custom_number: customNumber.trim() ? customNumber.trim() : undefined,
       quantity: 1,
-      price: finalPrice, // Pasamos el precio final calculado
-    };
-
-    onAddToCart(cartItem);
+      size,
+      gender,
+      version: isPlayerDisabled ? "Fan" : version,
+      sleeve: isLongSleeveDisabled ? "Corta" : sleeve,
+      patch: isPatchesDisabled ? AVAILABLE_PATCHES[0].name : selectedPatch.name,
+      custom_name: product.is_customizable ? customName.trim() : "",
+      custom_number: product.is_customizable ? customNumber.trim() : "",
+      price: currentPrice,
+    });
   };
 
   return (
-    <div className="space-y-8">
-      {/* SECCIÓN 1: CORTE (Hombre / Mujer) */}
-      <div>
-        <span className="text-sm font-semibold text-gray-900 block mb-3">
-          Corte de la camiseta
-        </span>
-        <div className="flex gap-3">
-          {["Hombre", "Mujer"].map((g) => (
-            <button
-              key={g}
-              onClick={() => setGender(g as "Hombre" | "Mujer")}
-              className={`flex-1 rounded-xl border py-3 text-sm font-medium transition-all ${
-                gender === g
-                  ? "border-black bg-black text-white shadow-md"
-                  : "border-gray-200 bg-white text-gray-700 hover:border-gray-300"
-              }`}
-            >
-              {g}
-            </button>
-          ))}
-        </div>
-      </div>
+    <>
+      <SizeGuideModal
+        isOpen={isSizeGuideOpen}
+        onClose={() => setIsSizeGuideOpen(false)}
+      />
 
-      {/* SECCIÓN 2: TALLAS */}
-      <div className="space-y-5">
-        {/* Tallas Adulto */}
-        {adultSizes.length > 0 && (
-          <div>
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-sm font-semibold text-gray-900">
-                Tallas Adulto
+      <div className="space-y-8">
+        {/* 1. CORTE */}
+        <div>
+          <h3 className="mb-3 flex items-center justify-between text-sm font-bold uppercase tracking-wider text-gray-900">
+            Corte
+            {isKid && (
+              <span className="text-xs text-green-600">
+                +{PRICING_ADDONS.KIDS_FULL_KIT}€
               </span>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              {adultSizes.map((size) => (
-                <button
-                  key={size}
-                  onClick={() => setSelectedSize(size)}
-                  className={`flex min-w-12 items-center justify-center rounded-xl border px-3 py-2 text-sm font-medium transition-all ${
-                    selectedSize === size
-                      ? "border-black bg-black text-white shadow-md"
-                      : "border-gray-200 bg-white text-gray-700 hover:border-gray-300"
-                  }`}
-                >
-                  {size}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* Tallas Niño */}
-        {kidSizes.length > 0 && (
-          <div>
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-sm font-semibold text-gray-900">
-                Tallas Niño / Infantil
-              </span>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              {kidSizes.map((size) => (
-                <button
-                  key={size}
-                  onClick={() => setSelectedSize(size)}
-                  className={`flex min-w-17.5 items-center justify-center rounded-xl border px-3 py-2 text-sm font-medium transition-all ${
-                    selectedSize === size
-                      ? "border-black bg-black text-white shadow-md"
-                      : "border-gray-200 bg-white text-gray-700 hover:border-gray-300"
-                  }`}
-                >
-                  {size} años
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* SECCIÓN 3: PERSONALIZACIÓN */}
-      <div className="rounded-2xl border border-gray-200 bg-gray-50 p-5">
-        <div className="mb-4">
-          <h3 className="text-sm font-semibold text-gray-900">
-            Personalización{" "}
-            <span className="text-gray-500 font-normal">(+2,99 €)</span>
+            )}
           </h3>
-          <p className="text-xs text-gray-500 mt-1">
-            Añade nombre, número o ambos por un coste único de 2,99€.
-          </p>
+          <div className="grid grid-cols-3 gap-3">
+            {(["Hombre", "Mujer", "Niño"] as const).map((g) => (
+              <button
+                key={g}
+                type="button"
+                onClick={() => handleGenderChange(g)}
+                className={`rounded-xl border py-3 text-sm font-medium transition-colors ${
+                  gender === g
+                    ? "border-black bg-black text-white"
+                    : "border-gray-200 bg-white text-gray-700 hover:border-black"
+                }`}
+              >
+                {g}
+              </button>
+            ))}
+          </div>
+
+          {/* Banner de aviso para niños */}
+          {isKid && (
+            <div className="mt-3 flex items-start gap-2 rounded-xl border border-blue-100 bg-blue-50 p-3 text-sm text-blue-800">
+              <Info className="mt-0.5 shrink-0" size={16} />
+              <p>
+                Las tallas de niño vienen como{" "}
+                <strong>equipación completa</strong> (camiseta + pantalón), lo
+                que supone un incremento de {PRICING_ADDONS.KIDS_FULL_KIT}€.
+              </p>
+            </div>
+          )}
         </div>
 
-        <div className="grid grid-cols-2 gap-4">
+        {/* 2. VERSIÓN & MANGAS */}
+        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
           <div>
-            <label className="block text-xs font-medium text-gray-700 mb-1">
-              Nombre
-            </label>
-            <input
-              type="text"
-              placeholder="Ej. PEDRI"
-              value={customName}
-              onChange={(e) => setCustomName(e.target.value.toUpperCase())}
-              className="w-full rounded-xl border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-black focus:ring-black outline-none border"
-              maxLength={15}
-            />
+            <h3 className="mb-3 flex items-center justify-between text-sm font-bold uppercase tracking-wider text-gray-900">
+              Versión
+              {version === "Player" && !isPlayerDisabled && (
+                <span className="text-xs text-green-600">
+                  +{PRICING_ADDONS.PLAYER_VERSION}€
+                </span>
+              )}
+            </h3>
+            <div className="grid grid-cols-2 gap-2">
+              {(["Fan", "Player"] as const).map((v) => {
+                const isDisabled = v === "Player" && isPlayerDisabled;
+                return (
+                  <button
+                    key={v}
+                    type="button"
+                    disabled={isDisabled}
+                    onClick={() => setVersion(v)}
+                    className={`rounded-xl border py-2.5 text-sm font-medium transition-colors ${
+                      isDisabled
+                        ? "border-gray-200 bg-gray-100 text-gray-400 cursor-not-allowed opacity-60"
+                        : version === v
+                          ? "border-black bg-black text-white"
+                          : "border-gray-200 bg-white text-gray-700 hover:border-black"
+                    }`}
+                  >
+                    {v}
+                  </button>
+                );
+              })}
+            </div>
+            {isPlayerDisabled && (
+              <p className="mt-2 text-xs text-gray-500">
+                {isKid
+                  ? "La versión Player no está disponible para modelo de niño."
+                  : "La versión Player no está disponible para este producto."}
+              </p>
+            )}
           </div>
+
           <div>
-            <label className="block text-xs font-medium text-gray-700 mb-1">
-              Dorsal
-            </label>
-            <input
-              type="text"
-              placeholder="Ej. 8"
-              value={customNumber}
-              onChange={(e) => {
-                const val = e.target.value.replace(/\D/g, "");
-                if (val.length <= 2) setCustomNumber(val);
-              }}
-              className="w-full rounded-xl border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-black focus:ring-black outline-none border"
-            />
+            <h3 className="mb-3 text-sm font-bold uppercase tracking-wider text-gray-900">
+              Mangas
+            </h3>
+            <div className="grid grid-cols-2 gap-2">
+              {(["Corta", "Larga"] as const).map((s) => {
+                const isDisabled = s === "Larga" && isLongSleeveDisabled;
+                return (
+                  <button
+                    key={s}
+                    type="button"
+                    disabled={isDisabled}
+                    onClick={() => setSleeve(s)}
+                    className={`rounded-xl border py-2.5 text-sm font-medium transition-colors ${
+                      isDisabled
+                        ? "border-gray-200 bg-gray-100 text-gray-400 cursor-not-allowed opacity-60"
+                        : sleeve === s
+                          ? "border-black bg-black text-white"
+                          : "border-gray-200 bg-white text-gray-700 hover:border-black"
+                    }`}
+                  >
+                    {s}
+                  </button>
+                );
+              })}
+            </div>
+            {isLongSleeveDisabled && (
+              <p className="mt-2 text-xs text-gray-500">
+                Manga larga no disponible.
+              </p>
+            )}
           </div>
         </div>
+
+        {/* 3. PARCHES */}
+        <div className="relative" ref={dropdownRef}>
+          <h3 className="mb-3 flex items-center justify-between text-sm font-bold uppercase tracking-wider text-gray-900">
+            Parches
+            {selectedPatch.id !== "none" && !isPatchesDisabled && (
+              <span className="text-xs text-green-600">
+                +{PRICING_ADDONS.PATCH}€
+              </span>
+            )}
+          </h3>
+
+          <button
+            type="button"
+            disabled={isPatchesDisabled}
+            onClick={() => setIsPatchDropdownOpen(!isPatchDropdownOpen)}
+            className={`flex w-full items-center justify-between rounded-xl border px-4 py-3 text-left focus:outline-none transition-colors ${
+              isPatchesDisabled
+                ? "border-gray-200 bg-gray-100 text-gray-400 cursor-not-allowed opacity-60"
+                : "border-gray-300 bg-white text-gray-900 focus:ring-2 focus:ring-black"
+            }`}
+          >
+            <div className="flex items-center gap-3">
+              {selectedPatch.image && (
+                <Image
+                  src={selectedPatch.image}
+                  alt={selectedPatch.name}
+                  width={24}
+                  height={24}
+                  className={`object-contain ${isPatchesDisabled ? "opacity-40" : ""}`}
+                />
+              )}
+              <span
+                className={`text-sm font-medium ${isPatchesDisabled ? "text-gray-400" : "text-gray-900"}`}
+              >
+                {selectedPatch.name}
+              </span>
+            </div>
+            <ChevronDown
+              size={18}
+              className={`text-gray-400 transition-transform ${
+                isPatchDropdownOpen ? "rotate-180" : ""
+              }`}
+            />
+          </button>
+
+          {isPatchesDisabled ? (
+            <p className="mt-2 text-xs text-gray-500">
+              {isKid
+                ? "Los parches no están disponibles para modelo de niño."
+                : "Los parches no están disponibles para este producto."}
+            </p>
+          ) : (
+            isPatchDropdownOpen && (
+              <div className="absolute z-10 mt-2 w-full overflow-hidden rounded-xl border border-gray-200 bg-white shadow-lg">
+                {AVAILABLE_PATCHES.map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => {
+                      setSelectedPatch(p);
+                      setIsPatchDropdownOpen(false);
+                    }}
+                    className={`flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-gray-50 ${
+                      selectedPatch.id === p.id ? "bg-gray-50" : ""
+                    }`}
+                  >
+                    {p.image ? (
+                      <Image
+                        src={p.image}
+                        alt={p.name}
+                        width={24}
+                        height={24}
+                        className="object-contain"
+                      />
+                    ) : (
+                      <div className="h-6 w-6 rounded-full bg-gray-100" />
+                    )}
+                    <span className="flex-1 text-sm font-medium text-gray-900">
+                      {p.name}
+                    </span>
+                    {selectedPatch.id === p.id && (
+                      <Check size={16} className="text-black" />
+                    )}
+                  </button>
+                ))}
+              </div>
+            )
+          )}
+        </div>
+
+        {/* 4. TALLA */}
+        <div>
+          <h3 className="mb-3 flex items-center justify-between text-sm font-bold uppercase tracking-wider text-gray-900">
+            Talla
+            <button
+              type="button"
+              onClick={() => setIsSizeGuideOpen(true)}
+              className="group flex items-center gap-1.5 text-xs font-normal text-gray-500 hover:text-black transition-colors"
+            >
+              <Ruler size={14} />
+              <span className="underline decoration-gray-300 group-hover:decoration-black">
+                Guía de tallas
+              </span>
+            </button>
+          </h3>
+          <div className="grid grid-cols-5 gap-2">
+            {currentSizes.map((s) => (
+              <button
+                key={s}
+                type="button"
+                onClick={() => setSize(s)}
+                className={`rounded-xl border py-3 text-sm font-bold transition-colors ${
+                  size === s
+                    ? "border-black bg-black text-white"
+                    : "border-gray-200 bg-white text-gray-900 hover:border-black"
+                }`}
+              >
+                {s}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* 5. NOMBRE Y DORSAL */}
+        {product.is_customizable && (
+          <div className="rounded-2xl border border-gray-200 bg-gray-50 p-5">
+            <h3 className="mb-4 flex items-center justify-between text-sm font-bold uppercase tracking-wider text-gray-900">
+              Personalizar Dorsal
+              {(customName || customNumber) && (
+                <span className="text-xs text-green-600">
+                  +{PRICING_ADDONS.CUSTOM_NAME_NUMBER}€
+                </span>
+              )}
+            </h3>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <label className="mb-1.5 block text-xs font-semibold text-gray-600">
+                  NOMBRE
+                </label>
+                <input
+                  type="text"
+                  maxLength={15}
+                  value={customName}
+                  onChange={(e) => setCustomName(e.target.value.toUpperCase())}
+                  placeholder="Ej: MESSI"
+                  className="w-full rounded-xl border border-gray-300 px-4 py-2.5 text-sm uppercase transition-colors focus:border-black focus:outline-none focus:ring-1 focus:ring-black"
+                />
+              </div>
+              <div>
+                <label className="mb-1.5 block text-xs font-semibold text-gray-600">
+                  DORSAL
+                </label>
+                <input
+                  type="text"
+                  maxLength={2}
+                  value={customNumber}
+                  onChange={(e) =>
+                    setCustomNumber(e.target.value.replace(/\D/g, ""))
+                  }
+                  placeholder="Ej: 10"
+                  className="w-full rounded-xl border border-gray-300 px-4 py-2.5 text-sm transition-colors focus:border-black focus:outline-none focus:ring-1 focus:ring-black"
+                />
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* BOTÓN DE AÑADIR AL CARRITO */}
+        <button
+          type="button"
+          onClick={handleAddToCart}
+          disabled={!size}
+          className="mt-4 w-full rounded-xl bg-black py-4 text-sm font-bold text-white transition-transform active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 hover:bg-gray-900"
+        >
+          {size ? "Añadir al carrito" : "Selecciona una talla"}
+        </button>
       </div>
-
-      {/* BOTÓN */}
-      <button
-        onClick={handleAddToCart}
-        disabled={!selectedSize}
-        className={`w-full rounded-2xl py-4 text-base font-bold text-white transition-all shadow-lg
-          ${
-            !selectedSize
-              ? "bg-gray-300 cursor-not-allowed"
-              : "bg-black hover:bg-gray-800 hover:shadow-xl hover:-translate-y-0.5"
-          }
-        `}
-      >
-        {!selectedSize
-          ? "Selecciona una talla"
-          : `Añadir al carrito - ${finalPrice.toFixed(2).replace(".", ",")} €`}
-      </button>
-    </div>
+    </>
   );
 }

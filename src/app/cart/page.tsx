@@ -155,15 +155,42 @@ export default function CartPage() {
                       </button>
                     </div>
 
+                    {/* AQUÍ SE HAN AÑADIDO TODOS LOS ATRIBUTOS FALTANTES */}
                     <div className="mt-4 flex flex-wrap gap-2">
                       <span className="rounded-full border border-gray-200 bg-gray-50 px-3 py-1 text-sm text-gray-600">
                         Talla: {item.size}
                       </span>
+
+                      {item.gender && (
+                        <span className="rounded-full border border-gray-200 bg-gray-50 px-3 py-1 text-sm text-gray-600">
+                          Corte: {item.gender}
+                        </span>
+                      )}
+
+                      {item.version && (
+                        <span className="rounded-full border border-gray-200 bg-gray-50 px-3 py-1 text-sm text-gray-600">
+                          Versión: {item.version}
+                        </span>
+                      )}
+
+                      {item.sleeve && (
+                        <span className="rounded-full border border-gray-200 bg-gray-50 px-3 py-1 text-sm text-gray-600">
+                          Manga: {item.sleeve}
+                        </span>
+                      )}
+
+                      {item.patch && item.patch !== "Sin parches" && (
+                        <span className="rounded-full border border-gray-200 bg-gray-50 px-3 py-1 text-sm text-gray-600">
+                          Parche: {item.patch}
+                        </span>
+                      )}
+
                       {item.custom_name && (
                         <span className="rounded-full border border-gray-200 bg-gray-50 px-3 py-1 text-sm text-gray-600">
                           Nombre: {item.custom_name}
                         </span>
                       )}
+
                       {item.custom_number && (
                         <span className="rounded-full border border-gray-200 bg-gray-50 px-3 py-1 text-sm text-gray-600">
                           Dorsal: {item.custom_number}

@@ -18,26 +18,30 @@ export default function ProductClient({ product }: Props) {
   const { addToCart } = useCart();
   const images = product.images || [];
 
-  // Solo nos quedamos con los estados visuales (imágenes y notificaciones)
   const [mainImage, setMainImage] = useState<string>(images[0] || "");
   const [showToast, setShowToast] = useState(false);
 
-  // SOLUCIÓN: Cambiamos a Omit<CartItem, "id"> para que encaje con ProductOptions
+  // NUEVO: Estado para el precio dinámico que mostrará la pantalla
+  const [totalPrice, setTotalPrice] = useState<number>(Number(product.price));
+
   const handleAddToCart = (item: Omit<CartItem, "id">) => {
-    // Creamos el ID único usando los datos procesados (incluye si es Hombre/Mujer en la talla)
-    const cartItemId = `${product.id}-${item.size}-${item.custom_name || ""}-${item.custom_number || ""}`;
+    // Generamos un ID ultra-específico para evitar que se mezclen camisetas distintas
+    const cartItemId = `${product.id}-${item.gender}-${item.size}-${item.version}-${item.sleeve}-${item.patch}-${item.custom_name || ""}-${item.custom_number || ""}`;
 
     addToCart({
       id: cartItemId,
       product: item.product,
       quantity: item.quantity,
       size: item.size,
+      gender: item.gender,
+      version: item.version,
+      sleeve: item.sleeve,
+      patch: item.patch,
       custom_name: item.custom_name || undefined,
       custom_number: item.custom_number || undefined,
-      price: item.price,
+      price: item.price, // Este precio ya vendrá calculado desde ProductOptions
     });
 
-    // Mostramos la notificación flotante
     setShowToast(true);
     setTimeout(() => {
       setShowToast(false);
@@ -49,7 +53,7 @@ export default function ProductClient({ product }: Props) {
       <Navbar />
 
       <section className="mx-auto grid max-w-7xl gap-14 px-6 py-12 lg:grid-cols-2">
-        {/* GALERÍA DE IMÁGENES */}
+        {/* GALERÍA DE IMÁGENES (Se mantiene igual) */}
         <div className="space-y-4">
           <div className="relative aspect-square overflow-hidden rounded-3xl border border-gray-200 bg-white">
             {mainImage ? (
@@ -102,35 +106,42 @@ export default function ProductClient({ product }: Props) {
             </p>
           )}
 
-          {/* Precio base */}
-          <div className="mt-8 mb-8">
+          {/* Precio Dinámico (Se actualiza al añadir extras) */}
+          <div className="mb-8 mt-8">
             <p className="text-4xl font-black">
-              {Number(product.price).toFixed(2).replace(".", ",")}€
+              {totalPrice.toFixed(2).replace(".", ",")}€
             </p>
+            {totalPrice > Number(product.price) && (
+              <p className="text-sm text-gray-500 mt-1">
+                (Precio base:{" "}
+                {Number(product.price).toFixed(2).replace(".", ",")}€ +
+                personalización)
+              </p>
+            )}
           </div>
 
-          {/* 
-            AQUÍ LLAMAMOS A NUESTRO NUEVO COMPONENTE 
-            Le pasamos el producto y la función de añadir al carrito
-          */}
-          <ProductOptions product={product} onAddToCart={handleAddToCart} />
+          <ProductOptions
+            product={product}
+            onAddToCart={handleAddToCart}
+            onPriceChange={setTotalPrice} // Pasamos la función para que Options controle el precio visual
+          />
         </div>
       </section>
 
-      {/* Toast flotante de notificación */}
+      {/* Toast flotante (Se mantiene igual) */}
       <div
         className={`fixed bottom-6 right-6 z-50 flex items-center gap-3 rounded-2xl bg-black px-5 py-4 text-white shadow-2xl transition-all duration-300 ${
           showToast
-            ? "translate-y-0 opacity-100 scale-100"
-            : "translate-y-4 opacity-0 scale-95 pointer-events-none"
+            ? "translate-y-0 scale-100 opacity-100"
+            : "pointer-events-none translate-y-4 scale-95 opacity-0"
         }`}
       >
         <div className="flex h-6 w-6 items-center justify-center rounded-full bg-green-500 text-white">
-          <Check className="h-3.5 w-3.5 stroke-3" />
+          <Check className="h-3.5 w-3.5 stroke-[3px]" />
         </div>
         <div>
           <p className="text-sm font-bold">¡Producto añadido!</p>
-          <p className="text-xs text-gray-400 line-clamp-1">{product.name}</p>
+          <p className="line-clamp-1 text-xs text-gray-400">{product.name}</p>
         </div>
       </div>
 

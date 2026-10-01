@@ -1,3 +1,9 @@
+export type ProductCategory =
+  | "Temporada Actual"
+  | "Retro"
+  | "Colaboración"
+  | "Edición Especial";
+
 export interface Product {
   id: string;
   name: string;
@@ -8,7 +14,11 @@ export interface Product {
   sizes: string[];
   league: string;
   team: string;
-  category: string;
+  category: ProductCategory;
   tags: string[];
+  is_customizable: boolean;
+  has_player_version: boolean;
+  has_patches: boolean;
+  has_long_sleeve: boolean; // Nuevo atributo
   is_active: boolean;
 }

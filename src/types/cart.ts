@@ -3,9 +3,13 @@ import { Product } from "./product";
 export interface CartItem {
   id: string;
   product: Product;
-  size: string;
-  custom_name?: string;
-  custom_number?: string;
   quantity: number;
   price: number;
+  size: string;
+  gender: string; // "Hombre" | "Mujer"
+  version: string; // "Fan" | "Player"
+  sleeve: string; // "Corta" | "Larga"
+  patch: string; // ID o Nombre del parche
+  custom_name?: string;
+  custom_number?: string;
 }

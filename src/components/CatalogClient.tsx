@@ -38,7 +38,7 @@ export default function CatalogClient({ products }: Props) {
 
       router.replace(`${pathname}?${params.toString()}`, { scroll: false });
     },
-    [pathname, router, searchParams], // Dependencias correctas
+    [pathname, router, searchParams],
   );
 
   const clearFilters = useCallback(() => {
@@ -51,13 +51,12 @@ export default function CatalogClient({ products }: Props) {
   const [isMobileFiltersOpen, setIsMobileFiltersOpen] = useState(false);
 
   // 4. SINCRONIZAR ESTADO SIN USEEFFECT (Soluciona el error "set-state-in-effect")
-  // Esta es la forma moderna recomendada por React para derivar estado
   if (currentSearch !== lastUrlSearch) {
     setLocalSearch(currentSearch);
     setLastUrlSearch(currentSearch);
   }
 
-  // 5. EFECTO DEBOUNCE (Ahora con todas sus dependencias)
+  // 5. EFECTO DEBOUNCE
   useEffect(() => {
     const timer = setTimeout(() => {
       if (localSearch !== currentSearch) {
@@ -125,7 +124,7 @@ export default function CatalogClient({ products }: Props) {
       <div className="mb-10 flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
         <div>
           <p className="mb-2 text-sm font-semibold uppercase tracking-[0.2em] text-gray-400">
-            Descubre Food Kids
+            Descubre FutKits
           </p>
           <h2 className="text-4xl font-black tracking-tight text-gray-900">
             Catálogo
@@ -159,9 +158,48 @@ export default function CatalogClient({ products }: Props) {
           }`}
         >
           <div className="sticky top-24 space-y-8 rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
+            {/* 1. FILTRO DE CATEGORÍAS PASADO ARRIBA */}
+            {availableCategories.length > 0 && (
+              <div>
+                <h3 className="mb-4 border-b border-gray-200 pb-2 text-sm font-extrabold uppercase tracking-widest text-black">
+                  Categoría
+                </h3>
+                <div className="flex flex-wrap gap-2">
+                  {availableCategories.map((cat) => {
+                    // Limpiamos los guiones bajos
+                    const displayCat = cat.replace(/_/g, " ");
+                    // Capitalizamos SOLO la primera letra de la frase (Evita el bug de EdicióN)
+                    const formattedCat =
+                      displayCat.charAt(0).toUpperCase() +
+                      displayCat.slice(1).toLowerCase();
+
+                    return (
+                      <button
+                        key={cat}
+                        onClick={() =>
+                          updateFilter(
+                            "category",
+                            currentCategory === cat ? "" : cat,
+                          )
+                        }
+                        className={`rounded-full border px-3 py-1 text-xs transition-colors ${
+                          currentCategory === cat
+                            ? "bg-black text-white border-black"
+                            : "bg-gray-50 text-gray-600 border-gray-200 hover:border-black"
+                        }`}
+                      >
+                        {formattedCat}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* 2. FILTRO DE COMPETICIONES */}
             {availableLeagues.length > 0 && (
               <div>
-                <h3 className="mb-4 text-sm font-bold uppercase tracking-wider text-gray-900">
+                <h3 className="mb-4 border-b border-gray-200 pb-2 text-sm font-extrabold uppercase tracking-widest text-black">
                   Competición
                 </h3>
                 <div className="flex flex-col gap-2">
@@ -184,9 +222,10 @@ export default function CatalogClient({ products }: Props) {
               </div>
             )}
 
+            {/* 3. FILTRO DE EQUIPOS */}
             {availableTeams.length > 0 && (
               <div>
-                <h3 className="mb-4 text-sm font-bold uppercase tracking-wider text-gray-900">
+                <h3 className="mb-4 border-b border-gray-200 pb-2 text-sm font-extrabold uppercase tracking-widest text-black">
                   Equipo
                 </h3>
                 <div className="flex max-h-48 flex-col gap-2 overflow-y-auto">
@@ -203,36 +242,6 @@ export default function CatalogClient({ products }: Props) {
                       className={`text-left text-sm transition-colors ${currentTeam === team ? "font-bold text-black" : "text-gray-500 hover:text-black"}`}
                     >
                       {team}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {availableCategories.length > 0 && (
-              <div>
-                <h3 className="mb-4 text-sm font-bold uppercase tracking-wider text-gray-900">
-                  Categoría
-                </h3>
-                <div className="flex flex-wrap gap-2">
-                  {availableCategories.map((cat) => (
-                    <button
-                      key={cat}
-                      onClick={() =>
-                        updateFilter(
-                          "category",
-                          currentCategory === cat ? "" : cat,
-                        )
-                      }
-                      className={`rounded-full border px-3 py-1 text-xs transition-colors ${
-                        currentCategory === cat
-                          ? "bg-black text-white border-black"
-                          : "bg-gray-50 text-gray-600 border-gray-200 hover:border-black"
-                      }`}
-                    >
-                      {cat
-                        .replace("_", " ")
-                        .replace(/\b\w/g, (l) => l.toUpperCase())}
                     </button>
                   ))}
                 </div>
