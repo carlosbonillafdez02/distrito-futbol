@@ -18,7 +18,9 @@ export default function Footer() {
         <div className="mx-auto grid max-w-7xl grid-cols-1 gap-6 px-6 py-10 md:grid-cols-3">
           <div className="flex items-center gap-3 text-gray-700">
             <Truck className="h-5 w-5 text-black" />
-            <span className="text-sm font-medium">Envío 24/48h</span>
+            <span className="text-sm font-medium">
+              Envío estándar en 2 semanas
+            </span>{" "}
           </div>
 
           <div className="flex items-center gap-3 text-gray-700">
@@ -42,8 +44,9 @@ export default function Footer() {
           <h2 className="text-2xl font-black tracking-tight">FutKits</h2>
 
           <p className="mt-4 text-sm leading-relaxed text-gray-500">
-            Ropa deportiva diseñada para rendimiento y estilo. Calidad,
-            comodidad y actitud en cada producto.
+            Tu tienda de confianza para equipaciones y camisetas de fútbol.
+            Viste los colores de tu equipo con la mejor calidad y al mejor
+            precio.
           </p>
         </div>
 
@@ -80,26 +83,29 @@ export default function Footer() {
           <div className="mt-5 space-y-4 text-sm text-gray-500">
             {/* EMAIL */}
             <a
-              href="mailto:tuemail@gmail.com"
+              href="mailto:info@futkits.com"
               className="flex items-center gap-3 transition hover:text-black"
             >
               <Mail className="h-4 w-4" />
-              Gmail
+              info@futkits.com
             </a>
 
             {/* INSTAGRAM */}
             <a
-              href="https://instagram.com/tuusuario"
+              href="https://instagram.com/futkits"
               target="_blank"
+              rel="noopener noreferrer"
               className="flex items-center gap-3 transition hover:text-black"
             >
               <Camera className="h-4 w-4" />
               Instagram
             </a>
 
+            {/* TIKTOK */}
             <a
-              href="https://tiktok.com/@tuusuario"
+              href="https://tiktok.com/@futkits"
               target="_blank"
+              rel="noopener noreferrer"
               className="flex items-center gap-3 transition hover:text-black"
             >
               <Music2 className="h-4 w-4" />
