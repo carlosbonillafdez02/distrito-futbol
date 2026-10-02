@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { useCart } from "@/context/CartContext";
@@ -13,6 +14,7 @@ import { PayPalOrderDetails } from "@/types/paypal";
 import { guardarPedidoPayPal } from "@/actions/pedidos";
 
 export default function CartPage() {
+  const router = useRouter(); // Inicializar router
   const {
     cart,
     removeFromCart,
@@ -20,11 +22,9 @@ export default function CartPage() {
     decreaseQuantity,
     totalPrice,
     totalItems,
-    clearCart,
   } = useCart();
 
   const [isProcessing, setIsProcessing] = useState(false);
-  const [isSuccess, setIsSuccess] = useState(false);
 
   // Lógica de cálculo de envío
   const FREE_SHIPPING_THRESHOLD = 5;
@@ -44,39 +44,13 @@ export default function CartPage() {
     setIsProcessing(false);
 
     if (res.success) {
-      clearCart();
-      setIsSuccess(true);
+      router.push("/success");
     } else {
       alert(
         "El pago se realizó, pero hubo un error al guardar el pedido. Contáctanos por favor.",
       );
     }
   };
-
-  if (isSuccess) {
-    return (
-      <main className="min-h-screen bg-[#f9fafb] text-[#111827]">
-        <Navbar />
-        <section className="mx-auto max-w-2xl px-6 py-24 text-center">
-          <div className="mb-6 text-6xl">🎉</div>
-          <h1 className="mb-4 text-4xl font-black tracking-tight">
-            ¡Pedido completado!
-          </h1>
-          <p className="mb-10 text-lg text-gray-500">
-            Tu pago se ha procesado correctamente. Nos pondremos a preparar las
-            equipaciones de inmediato.
-          </p>
-          <Link
-            href="/#catalogo"
-            className="inline-flex rounded-2xl bg-black px-8 py-4 font-bold text-white transition hover:opacity-90"
-          >
-            Volver a la tienda
-          </Link>
-        </section>
-        <Footer />
-      </main>
-    );
-  }
 
   return (
     <main className="min-h-screen bg-[#f9fafb] text-[#111827]">

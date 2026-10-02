@@ -6,13 +6,19 @@ import Footer from "@/components/Footer";
 
 import { Camera, Mail, Music2 } from "lucide-react";
 import { useCart } from "@/context/CartContext";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 
 export default function SuccessPage() {
   const { clearCart } = useCart();
+  const hasClearedCart = useRef(false);
 
+  // Vaciamos el carrito al cargar la página de éxito
   useEffect(() => {
-    clearCart();
+    // Usamos una ref para asegurarnos de que se vacía solo una vez
+    if (!hasClearedCart.current) {
+      clearCart();
+      hasClearedCart.current = true;
+    }
   }, [clearCart]);
 
   return (
