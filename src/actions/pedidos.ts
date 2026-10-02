@@ -3,6 +3,8 @@
 import { createClient } from "@supabase/supabase-js";
 import { PayPalOrderDetails } from "@/types/paypal";
 import { CartItem } from "@/types/cart";
+import { resend } from "@/lib/resend";
+import OrderConfirmationEmail from "@/emails/OrderConfirmationEmail";
 
 // Inicializamos Supabase
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
@@ -87,6 +89,46 @@ export async function guardarPedidoPayPal(
     if (itemsError) {
       console.error("Error al insertar los artículos:", itemsError);
       return { success: false, error: itemsError };
+    }
+
+    // ==========================================
+    // 5. ENVIAR EMAIL DE CONFIRMACIÓN AL CLIENTE
+    // ==========================================
+    if (customer_email !== "No especificado") {
+      try {
+        console.log("Iniciando envío de email para la orden:", orderId);
+
+        // TRUCO PARA PROBAR EN DESARROLLO
+        // Si estamos en localhost, lo mandamos a tu correo real para saltarnos
+        // el problema de los emails falsos de las cuentas sandbox de PayPal.
+        const sendTo =
+          process.env.NODE_ENV === "development"
+            ? "carlosbonillafdez02@gmail.com" // <-- Aquí te llegará en local
+            : customer_email; // <-- Aquí llegará en producción
+
+        const { data: emailData, error: emailError } = await resend.emails.send(
+          {
+            from: "FutKits <onboarding@resend.dev>", // Cambia 'onboarding@resend.dev' cuando tengas dominio propio validado
+            to: sendTo,
+            subject: `Confirmación de tu pedido #${orderId} - FutKits`,
+            react: OrderConfirmationEmail({
+              customerName: customer_name,
+              orderId: orderId.toString(),
+              total: totalAmount,
+            }),
+          },
+        );
+
+        if (emailError) {
+          console.error("Resend devolvió un error:", emailError);
+        } else {
+          console.log("Email enviado con éxito. ID:", emailData?.id);
+        }
+      } catch (emailException) {
+        console.error("Excepción intentando enviar el email:", emailException);
+        // No retornamos false aquí, porque el pedido y el cobro SÍ fueron exitosos,
+        // solo falló el aviso por correo.
+      }
     }
 
     // Todo perfecto

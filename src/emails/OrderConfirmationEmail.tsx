@@ -24,11 +24,11 @@ export default function OrderConfirmationEmail({
   return (
     <Html>
       <Head />
-      <Preview>Tu pedido en Futkits ha sido confirmado ⚽</Preview>
+      <Preview>Tu pedido en FutKits ha sido confirmado ⚽</Preview>
       <Body style={main}>
         <Container style={container}>
           <Heading style={heading}>
-            ¡Gracias por tu compra en Futkits! ⚽
+            ¡Gracias por tu compra en FutKits! ⚽
           </Heading>
 
           <Text style={paragraph}>Hola {customerName},</Text>
@@ -54,10 +54,10 @@ export default function OrderConfirmationEmail({
             encantados de ayudarte en cualquier momento.
           </Text>
 
-          <Text style={paragraph}>Gracias por apoyar a Futkits ❤️</Text>
+          <Text style={paragraph}>Gracias por apoyar a FutKits ❤️</Text>
 
           <Text style={footer}>
-            © {new Date().getFullYear()} Futkits. Todos los derechos reservados.
+            © {new Date().getFullYear()} FutKits. Todos los derechos reservados.
           </Text>
         </Container>
       </Body>
