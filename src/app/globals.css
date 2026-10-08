@@ -79,6 +79,12 @@ img {
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
+
+  --color-brand-navy: #0E1D34;
+  --color-brand-navy-light: #1A2C45;
+  --color-brand-gold: #C5A059;
+  --color-brand-gold-light: #DBC082;
+  --color-brand-gold-dark: #A38040;
 }
 
 :root {

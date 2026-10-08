@@ -1,17 +1,17 @@
 import Footer from "@/components/Footer";
-import Header from "@/components/Navbar";
+import Navbar from "@/components/Navbar";
 
 export default function TermsPage() {
   return (
-    <>
-      <Header />
-      <main className="mx-auto max-w-3xl px-6 py-24 text-gray-700">
-        <h1 className="mb-8 text-3xl font-black text-black">
+    <main className="min-h-screen bg-gray-50 text-brand-navy">
+      <Navbar />
+      <section className="mx-auto max-w-3xl px-6 py-24">
+        <h1 className="mb-8 text-4xl font-black tracking-tight text-brand-navy">
           Términos y Condiciones
         </h1>
 
-        <div className="space-y-6 text-sm leading-relaxed">
-          <h2 className="text-xl font-bold text-black">
+        <div className="space-y-6 text-sm leading-relaxed text-gray-600">
+          <h2 className="text-xl font-bold text-brand-navy">
             1. Condiciones de compra
           </h2>
           <p>
@@ -21,14 +21,14 @@ export default function TermsPage() {
             reembolsando siempre el importe íntegro.
           </p>
 
-          <h2 className="text-xl font-bold text-black">2. Envíos</h2>
+          <h2 className="text-xl font-bold text-brand-navy">2. Envíos</h2>
           <p>
             Ofrecemos un envío estándar con un tiempo de entrega estimado de dos
             semanas. Los plazos pueden variar ligeramente en épocas de alta
             demanda o por cuestiones logísticas de las agencias de transporte.
           </p>
 
-          <h2 className="text-xl font-bold text-black">
+          <h2 className="text-xl font-bold text-brand-navy">
             3. Cambios y Devoluciones
           </h2>
           <p>
@@ -39,22 +39,28 @@ export default function TermsPage() {
             producto defectuoso.
           </p>
 
-          <h2 className="text-xl font-bold text-black">
+          <h2 className="text-xl font-bold text-brand-navy">
             4. Propiedad Intelectual
           </h2>
           <p>
             Todo el contenido de esta web, incluyendo imágenes, logotipos y
-            textos, es propiedad de Distrito Fútbol. No está permitido su uso sin
-            autorización previa.
+            textos, es propiedad de Distrito Fútbol. No está permitido su uso
+            sin autorización previa.
           </p>
 
-          <p className="mt-8">
-            Para cualquier duda sobre estos términos, contáctanos en
-            info@distritofutbol.com.
+          <p className="mt-8 font-medium">
+            Para cualquier duda sobre estos términos, contáctanos en{" "}
+            <a
+              href="mailto:info@distritofutbol.com"
+              className="text-brand-gold-dark hover:underline"
+            >
+              info@distritofutbol.com
+            </a>
+            .
           </p>
         </div>
-      </main>
+      </section>
       <Footer />
-    </>
+    </main>
   );
 }

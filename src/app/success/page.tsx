@@ -3,7 +3,6 @@
 import Link from "next/link";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
-
 import { Camera, Mail, Music2 } from "lucide-react";
 import { useCart } from "@/context/CartContext";
 import { useEffect, useRef } from "react";
@@ -12,9 +11,7 @@ export default function SuccessPage() {
   const { clearCart } = useCart();
   const hasClearedCart = useRef(false);
 
-  // Vaciamos el carrito al cargar la página de éxito
   useEffect(() => {
-    // Usamos una ref para asegurarnos de que se vacía solo una vez
     if (!hasClearedCart.current) {
       clearCart();
       hasClearedCart.current = true;
@@ -22,17 +19,17 @@ export default function SuccessPage() {
   }, [clearCart]);
 
   return (
-    <main className="min-h-screen bg-[#f9fafb] text-gray-900">
+    <main className="min-h-screen bg-gray-50 text-brand-navy">
       <Navbar />
 
       <section className="mx-auto flex max-w-3xl flex-col items-center px-6 py-24 text-center">
         {/* ICONO SUCCESS */}
-        <div className="mb-8 flex h-20 w-20 items-center justify-center rounded-full bg-green-100">
+        <div className="mb-8 flex h-20 w-20 items-center justify-center rounded-full bg-emerald-100">
           <svg
-            className="h-10 w-10 text-green-600"
+            className="h-10 w-10 text-emerald-600"
             fill="none"
             stroke="currentColor"
-            strokeWidth={2}
+            strokeWidth={2.5}
             viewBox="0 0 24 24"
           >
             <path
@@ -43,12 +40,12 @@ export default function SuccessPage() {
           </svg>
         </div>
 
-        {/* TITULO */}
-        <h1 className="text-4xl font-black tracking-tight">
+        {/* TÍTULO */}
+        <h1 className="text-4xl font-black tracking-tight text-brand-navy sm:text-5xl">
           ¡Pago realizado con éxito!
         </h1>
 
-        <p className="mt-4 text-lg text-gray-600">
+        <p className="mt-4 text-lg font-medium text-gray-500">
           Tu pedido ha sido procesado correctamente. Recibirás un email con
           todos los detalles en breve.
         </p>
@@ -56,34 +53,37 @@ export default function SuccessPage() {
         {/* BOTÓN HOME */}
         <Link
           href="/"
-          className="mt-10 rounded-2xl bg-black px-8 py-4 font-bold text-white transition hover:opacity-90"
+          className="mt-10 rounded-2xl bg-brand-navy px-8 py-4 font-bold text-white transition-all hover:bg-brand-navy-light hover:shadow-lg active:scale-95"
         >
           Volver al inicio
         </Link>
 
         {/* CONTACTO */}
-        <div className="mt-16 w-full rounded-3xl border border-gray-200 bg-white p-8">
-          <h2 className="text-xl font-bold">¿Tienes alguna duda?</h2>
+        <div className="mt-16 w-full rounded-3xl border border-gray-200 bg-white p-8 shadow-sm">
+          <h2 className="text-xl font-bold text-brand-navy">
+            ¿Tienes alguna duda?
+          </h2>
 
-          <p className="mt-2 text-gray-500">
+          <p className="mt-2 text-sm text-gray-500">
             Puedes contactarnos en cualquiera de nuestras redes o por email.
           </p>
 
           <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:justify-center">
             {/* EMAIL */}
             <a
-              href="mailto:tuemail@gmail.com"
-              className="flex items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-5 py-3 text-gray-700 transition hover:border-black"
+              href="mailto:info@distritofutbol.com"
+              className="flex items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-5 py-3 text-sm font-semibold text-brand-navy transition hover:border-brand-gold hover:text-brand-gold-dark"
             >
               <Mail size={18} />
-              Gmail
+              Email
             </a>
 
             {/* INSTAGRAM */}
             <a
-              href="https://instagram.com/tuusuario"
+              href="https://instagram.com/distrito_futbol"
               target="_blank"
-              className="flex items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-5 py-3 text-gray-700 transition hover:border-black"
+              rel="noopener noreferrer"
+              className="flex items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-5 py-3 text-sm font-semibold text-brand-navy transition hover:border-brand-gold hover:text-brand-gold-dark"
             >
               <Camera size={18} />
               Instagram
@@ -91,9 +91,10 @@ export default function SuccessPage() {
 
             {/* TIKTOK */}
             <a
-              href="https://tiktok.com/@tuusuario"
+              href="https://tiktok.com/@distrito_futbol"
               target="_blank"
-              className="flex items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-5 py-3 text-gray-700 transition hover:border-black"
+              rel="noopener noreferrer"
+              className="flex items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-5 py-3 text-sm font-semibold text-brand-navy transition hover:border-brand-gold hover:text-brand-gold-dark"
             >
               <Music2 size={18} />
               TikTok

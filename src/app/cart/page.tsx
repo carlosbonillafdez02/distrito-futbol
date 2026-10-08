@@ -14,7 +14,7 @@ import { PayPalOrderDetails } from "@/types/paypal";
 import { guardarPedidoPayPal } from "@/actions/pedidos";
 
 export default function CartPage() {
-  const router = useRouter(); // Inicializar router
+  const router = useRouter();
   const {
     cart,
     removeFromCart,
@@ -25,6 +25,8 @@ export default function CartPage() {
   } = useCart();
 
   const [isProcessing, setIsProcessing] = useState(false);
+  // Estado para guardar la nota del cliente
+  const [note, setNote] = useState("");
 
   // Lógica de cálculo de envío
   const FREE_SHIPPING_THRESHOLD = 5;
@@ -38,8 +40,7 @@ export default function CartPage() {
   const handlePaymentSuccess = async (details: PayPalOrderDetails) => {
     setIsProcessing(true);
 
-    // Pasamos el finalTotal para que la base de datos registre lo que realmente se cobró
-    const res = await guardarPedidoPayPal(details, cart, finalTotal);
+    const res = await guardarPedidoPayPal(details, cart, finalTotal, note);
 
     setIsProcessing(false);
 
@@ -53,14 +54,15 @@ export default function CartPage() {
   };
 
   return (
-    <main className="min-h-screen bg-[#f9fafb] text-[#111827]">
+    <main className="min-h-screen bg-gray-50 text-brand-navy">
       <Navbar />
 
+      {/* Spinner de procesamiento */}
       {isProcessing && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-white/70 backdrop-blur-sm">
-          <div className="flex flex-col items-center gap-4">
-            <div className="h-12 w-12 animate-spin rounded-full border-4 border-gray-200 border-t-black"></div>
-            <p className="text-lg font-bold animate-pulse">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-brand-navy/60 backdrop-blur-sm">
+          <div className="flex flex-col items-center gap-4 rounded-3xl bg-white p-8 shadow-2xl">
+            <div className="h-12 w-12 animate-spin rounded-full border-4 border-brand-gold/30 border-t-brand-navy"></div>
+            <p className="text-lg font-bold text-brand-navy animate-pulse">
               Procesando tu pedido...
             </p>
           </div>
@@ -68,22 +70,29 @@ export default function CartPage() {
       )}
 
       <section className="mx-auto max-w-7xl px-6 py-12">
-        <div className="mb-10 flex flex-col gap-3">
-          <h1 className="text-4xl font-black tracking-tight">Tu carrito</h1>
-          <p className="text-gray-500">
-            {totalItems} producto{totalItems !== 1 ? "s" : ""} en el carrito
+        <div className="mb-10 flex flex-col gap-2">
+          <h1 className="text-4xl font-black tracking-tight text-brand-navy">
+            Tu carrito
+          </h1>
+          <p className="text-gray-500 font-medium">
+            {totalItems} producto{totalItems !== 1 ? "s" : ""} en la cesta
           </p>
         </div>
 
         {cart.length === 0 && (
-          <div className="rounded-3xl border border-gray-200 bg-white p-10 text-center">
-            <h2 className="text-2xl font-bold">Tu carrito está vacío</h2>
-            <p className="mt-3 text-gray-500">
-              Añade algunas equipaciones para continuar.
+          <div className="rounded-3xl border border-gray-200 bg-white p-12 text-center shadow-sm">
+            <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-brand-navy/5 text-2xl">
+              🛒
+            </div>
+            <h2 className="text-2xl font-bold text-brand-navy">
+              Tu carrito está vacío
+            </h2>
+            <p className="mt-2 text-gray-500">
+              Añade algunas equipaciones de tu equipo favorito para continuar.
             </p>
             <Link
               href="/#catalogo"
-              className="mt-6 inline-flex rounded-2xl bg-black px-6 py-4 font-semibold text-white transition hover:opacity-90"
+              className="mt-6 inline-flex rounded-2xl bg-brand-navy px-8 py-4 font-bold text-white transition-all hover:bg-brand-navy-light hover:shadow-lg active:scale-95"
             >
               Ir al catálogo
             </Link>
@@ -91,24 +100,25 @@ export default function CartPage() {
         )}
 
         {cart.length > 0 && (
-          <div className="grid gap-10 lg:grid-cols-[1fr_400px]">
-            <div className="space-y-5">
+          <div className="grid gap-10 lg:grid-cols-[1fr_420px]">
+            {/* Lista de productos */}
+            <div className="space-y-4">
               {cart.map((item) => (
                 <article
                   key={item.id}
-                  className="flex flex-col gap-5 rounded-3xl border border-gray-200 bg-white p-5 sm:flex-row"
+                  className="flex flex-col gap-5 rounded-3xl border border-gray-200 bg-white p-5 shadow-sm transition-all hover:border-gray-300 sm:flex-row"
                 >
-                  <div className="overflow-hidden rounded-2xl border border-gray-100 bg-gray-50">
+                  <div className="overflow-hidden rounded-2xl border border-gray-100 bg-gray-50 shrink-0">
                     {item.product.images && item.product.images.length > 0 ? (
                       <Image
                         src={item.product.images[0]}
                         alt={item.product.name}
-                        width={180}
-                        height={180}
+                        width={160}
+                        height={160}
                         className="aspect-square object-cover"
                       />
                     ) : (
-                      <div className="flex h-45 w-45 items-center justify-center text-sm text-gray-400">
+                      <div className="flex h-40 w-40 items-center justify-center text-sm text-gray-400">
                         Sin imagen
                       </div>
                     )}
@@ -116,35 +126,32 @@ export default function CartPage() {
 
                   <div className="flex flex-1 flex-col">
                     <div className="flex items-start justify-between gap-4">
-                      <div>
-                        <h2 className="text-xl font-bold">
-                          {item.product.name}
-                        </h2>
-                      </div>
+                      <h2 className="text-xl font-bold text-brand-navy leading-snug">
+                        {item.product.name}
+                      </h2>
                       <button
                         onClick={() => removeFromCart(item.id)}
-                        className="text-sm font-semibold text-red-500 transition hover:opacity-70"
+                        className="text-sm font-semibold text-red-500 transition hover:text-red-700"
                       >
                         Eliminar
                       </button>
                     </div>
 
-                    {/* AQUÍ ESTÁN LOS ATRIBUTOS ACTUALIZADOS */}
-                    <div className="mt-4 flex flex-wrap gap-2">
-                      <span className="rounded-full border border-gray-200 bg-gray-50 px-3 py-1 text-sm text-gray-600">
+                    {/* Atributos / Especificaciones de la prenda */}
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      <span className="rounded-full border border-brand-navy/10 bg-brand-navy/5 px-3 py-1 text-xs font-semibold text-brand-navy">
                         Talla: {item.size}
                       </span>
 
-                      {/* NUEVO: age_group en lugar de gender */}
                       {item.age_group && (
-                        <span className="rounded-full border border-gray-200 bg-gray-50 px-3 py-1 text-sm text-gray-600">
-                          Corte: {item.age_group}
+                        <span className="rounded-full border border-brand-navy/10 bg-brand-navy/5 px-3 py-1 text-xs font-semibold text-brand-navy">
+                          Corte:{" "}
+                          {item.product.is_women ? "Mujer" : item.age_group}
                         </span>
                       )}
 
-                      {/* NUEVO: Mostrar si es kit completo o solo camiseta */}
                       {item.is_full_kit !== undefined && (
-                        <span className="rounded-full border border-gray-200 bg-gray-50 px-3 py-1 text-sm text-gray-600">
+                        <span className="rounded-full border border-brand-navy/10 bg-brand-navy/5 px-3 py-1 text-xs font-semibold text-brand-navy">
                           Tipo:{" "}
                           {item.is_full_kit
                             ? "Conjunto completo"
@@ -153,66 +160,66 @@ export default function CartPage() {
                       )}
 
                       {item.version && (
-                        <span className="rounded-full border border-gray-200 bg-gray-50 px-3 py-1 text-sm text-gray-600">
+                        <span className="rounded-full border border-brand-navy/10 bg-brand-navy/5 px-3 py-1 text-xs font-semibold text-brand-navy">
                           Versión: {item.version}
                         </span>
                       )}
 
-                      {/* NUEVO: left_patch */}
                       {item.left_patch &&
                         item.left_patch !== "Sin parches" &&
                         item.left_patch !== "Sin parche" && (
-                          <span className="rounded-full border border-gray-200 bg-gray-50 px-3 py-1 text-sm text-gray-600">
+                          <span className="rounded-full border border-brand-gold/30 bg-brand-gold/10 px-3 py-1 text-xs font-semibold text-brand-navy">
                             Parche Izq: {item.left_patch}
                           </span>
                         )}
 
-                      {/* NUEVO: right_patch */}
                       {item.right_patch &&
                         item.right_patch !== "Sin parches" &&
                         item.right_patch !== "Sin parche" && (
-                          <span className="rounded-full border border-gray-200 bg-gray-50 px-3 py-1 text-sm text-gray-600">
+                          <span className="rounded-full border border-brand-gold/30 bg-brand-gold/10 px-3 py-1 text-xs font-semibold text-brand-navy">
                             Parche Der: {item.right_patch}
                           </span>
                         )}
 
                       {item.custom_name && (
-                        <span className="rounded-full border border-gray-200 bg-gray-50 px-3 py-1 text-sm text-gray-600">
+                        <span className="rounded-full border border-brand-gold/30 bg-brand-gold/10 px-3 py-1 text-xs font-semibold text-brand-navy">
                           Nombre: {item.custom_name}
                         </span>
                       )}
 
                       {item.custom_number && (
-                        <span className="rounded-full border border-gray-200 bg-gray-50 px-3 py-1 text-sm text-gray-600">
+                        <span className="rounded-full border border-brand-gold/30 bg-brand-gold/10 px-3 py-1 text-xs font-semibold text-brand-navy">
                           Dorsal: {item.custom_number}
                         </span>
                       )}
                     </div>
 
-                    <div className="mt-auto flex flex-col gap-5 pt-6 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="mt-auto flex flex-col gap-4 pt-6 sm:flex-row sm:items-center sm:justify-between">
+                      {/* Controles de cantidad */}
                       <div className="flex items-center gap-3">
                         <button
                           onClick={() => decreaseQuantity(item.id)}
-                          className="flex h-10 w-10 items-center justify-center rounded-xl border border-gray-200 bg-white text-lg font-bold transition hover:border-gray-400"
+                          className="flex h-9 w-9 items-center justify-center rounded-xl border border-gray-200 bg-white font-bold text-brand-navy transition hover:border-brand-navy hover:bg-gray-50"
                         >
                           -
                         </button>
-                        <p className="min-w-5 text-center font-bold">
+                        <p className="min-w-6 text-center font-bold text-brand-navy">
                           {item.quantity}
                         </p>
                         <button
                           onClick={() => increaseQuantity(item.id)}
-                          className="flex h-10 w-10 items-center justify-center rounded-xl border border-gray-200 bg-white text-lg font-bold transition hover:border-gray-400"
+                          className="flex h-9 w-9 items-center justify-center rounded-xl border border-gray-200 bg-white font-bold text-brand-navy transition hover:border-brand-navy hover:bg-gray-50"
                         >
                           +
                         </button>
                       </div>
 
+                      {/* Precio */}
                       <div className="text-right">
-                        <p className="text-sm text-gray-500">
-                          {Number(item.price).toFixed(2)}€ unidad
+                        <p className="text-xs text-gray-400">
+                          {Number(item.price).toFixed(2)}€ / ud.
                         </p>
-                        <p className="text-2xl font-black">
+                        <p className="text-2xl font-black text-brand-navy">
                           {(item.price * item.quantity).toFixed(2)}€
                         </p>
                       </div>
@@ -222,43 +229,75 @@ export default function CartPage() {
               ))}
             </div>
 
-            <aside className="h-fit rounded-3xl border border-gray-200 bg-white p-6">
-              <h2 className="text-2xl font-black">Resumen</h2>
+            {/* Resumen del pedido */}
+            <aside className="h-fit rounded-3xl border border-gray-200 bg-white p-6 shadow-sm">
+              <h2 className="text-2xl font-black text-brand-navy">Resumen</h2>
 
-              {/* Mensaje sutil para incentivar el envío gratis */}
+              {/* Mensaje incentivo envío gratis */}
               {!isFreeShipping && (
-                <div className="mt-6 rounded-2xl border border-gray-200 bg-gray-50 p-4 text-sm text-gray-600">
+                <div className="mt-5 rounded-2xl border border-brand-gold/30 bg-brand-gold/10 p-4 text-sm text-brand-navy">
                   <p>
                     💡 ¡Estás a <strong>{itemsNeededForFreeShipping}</strong>{" "}
                     equipacion{itemsNeededForFreeShipping !== 1 ? "es" : ""} del{" "}
-                    <strong>envío gratis</strong>!
+                    <strong className="text-brand-gold-dark">
+                      envío gratis
+                    </strong>
+                    !
                   </p>
                 </div>
               )}
 
-              <div className="mt-6 space-y-4">
+              <div className="mt-6 space-y-3.5 text-sm">
                 <div className="flex items-center justify-between">
-                  <p className="text-gray-500">Productos</p>
-                  <p className="font-semibold">{totalItems}</p>
+                  <p className="text-gray-500 font-medium">Productos</p>
+                  <p className="font-bold text-brand-navy">{totalItems}</p>
                 </div>
                 <div className="flex items-center justify-between">
-                  <p className="text-gray-500">Envío</p>
-                  <p className="font-semibold">
-                    {isFreeShipping
-                      ? "Gratis"
-                      : `${currentShippingCost.toFixed(2)}€`}
+                  <p className="text-gray-500 font-medium">Envío</p>
+                  <p className="font-bold text-brand-navy">
+                    {isFreeShipping ? (
+                      <span className="text-green-600 font-extrabold">
+                        Gratis
+                      </span>
+                    ) : (
+                      `${currentShippingCost.toFixed(2)}€`
+                    )}
                   </p>
                 </div>
-                <div className="h-px bg-gray-200" />
+
+                <div className="h-px bg-gray-200 my-2" />
+
                 <div className="flex items-center justify-between">
-                  <p className="text-lg font-bold">Total</p>
-                  <p className="text-3xl font-black">
+                  <p className="text-lg font-bold text-brand-navy">Total</p>
+                  <p className="text-3xl font-black text-brand-navy">
                     {finalTotal.toFixed(2)}€
                   </p>
                 </div>
               </div>
 
-              <div className="mt-8 relative z-0">
+              {/* Campo para la Nota del Pedido */}
+              <div className="mt-6">
+                <label
+                  htmlFor="order-note"
+                  className="block text-sm font-bold text-brand-navy mb-2"
+                >
+                  📝 Nota o instrucciones{" "}
+                  <span className="text-xs font-normal text-gray-400">
+                    (opcional)
+                  </span>
+                </label>
+                <textarea
+                  id="order-note"
+                  rows={3}
+                  value={note}
+                  onChange={(e) => setNote(e.target.value)}
+                  placeholder="Escribe aquí cualquier apreciación, detalle para la entrega o indicación especial..."
+                  className="w-full rounded-2xl border border-gray-200 bg-gray-50/50 p-3.5 text-sm text-brand-navy placeholder:text-gray-400 focus:border-brand-gold focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-gold/20 transition-all resize-none"
+                />
+              </div>
+
+              {/* Botón de Pago PayPal */}
+              <div className="mt-6 relative z-0">
                 <PayPalButton
                   amount={finalTotal}
                   onSuccess={handlePaymentSuccess}
@@ -270,9 +309,9 @@ export default function CartPage() {
 
               <Link
                 href="/#catalogo"
-                className="mt-4 block text-center text-sm font-semibold text-gray-500 transition hover:text-black"
+                className="mt-4 block text-center text-sm font-semibold text-gray-500 transition hover:text-brand-navy"
               >
-                Seguir comprando
+                ← Seguir comprando
               </Link>
             </aside>
           </div>

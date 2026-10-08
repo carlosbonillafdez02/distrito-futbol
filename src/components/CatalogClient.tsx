@@ -4,7 +4,7 @@ import { useMemo, useState, useEffect, useCallback } from "react";
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import ProductCard from "@/components/ProductCard";
 import { Product } from "@/types/product";
-import { Search, X, Filter } from "lucide-react";
+import { Search, X, Filter, MessageCircle, Mail } from "lucide-react";
 
 type Props = {
   products: Product[];
@@ -21,7 +21,12 @@ export default function CatalogClient({ products }: Props) {
   const currentTeam = searchParams.get("team") || "";
   const currentCategory = searchParams.get("category") || "";
 
-  // 2. DECLARAR LAS FUNCIONES PRIMERO (Soluciona el error de "accessed before declared")
+  // Soporte para gender y compatibilidad con isWomen
+  const rawGender = searchParams.get("gender") || "";
+  const legacyIsWomen = searchParams.get("isWomen") === "true";
+  const currentGender = rawGender || (legacyIsWomen ? "woman" : "");
+
+  // 2. Funciones para actualizar/limpiar filtros
   const updateFilter = useCallback(
     (key: string, value: string) => {
       const params = new URLSearchParams(searchParams.toString());
@@ -30,6 +35,10 @@ export default function CatalogClient({ products }: Props) {
         params.set(key, value);
       } else {
         params.delete(key);
+      }
+
+      if (key === "gender") {
+        params.delete("isWomen"); // Limpia el parámetro legado si existía
       }
 
       if (key === "league") {
@@ -45,18 +54,18 @@ export default function CatalogClient({ products }: Props) {
     router.replace(pathname, { scroll: false });
   }, [pathname, router]);
 
-  // 3. ESTADOS LOCALES
+  // 3. Estados locales
   const [localSearch, setLocalSearch] = useState(currentSearch);
   const [lastUrlSearch, setLastUrlSearch] = useState(currentSearch);
   const [isMobileFiltersOpen, setIsMobileFiltersOpen] = useState(false);
 
-  // 4. SINCRONIZAR ESTADO SIN USEEFFECT (Soluciona el error "set-state-in-effect")
+  // 4. Sincronizar estado de búsqueda
   if (currentSearch !== lastUrlSearch) {
     setLocalSearch(currentSearch);
     setLastUrlSearch(currentSearch);
   }
 
-  // 5. EFECTO DEBOUNCE
+  // 5. Efecto Debounce para la barra de búsqueda
   useEffect(() => {
     const timer = setTimeout(() => {
       if (localSearch !== currentSearch) {
@@ -109,24 +118,44 @@ export default function CatalogClient({ products }: Props) {
       const matchCategory =
         currentCategory === "" || p.category === currentCategory;
 
-      return matchSearch && matchLeague && matchTeam && matchCategory;
+      // Filtro por Corte / Sección: Hombre, Mujer o Niño
+      const matchGender =
+        currentGender === "" ||
+        (currentGender === "man" && !p.is_women) ||
+        (currentGender === "woman" && p.is_women === true) ||
+        (currentGender === "kid" && p.has_kid_size === true);
+
+      return (
+        matchSearch && matchLeague && matchTeam && matchCategory && matchGender
+      );
     });
-  }, [products, currentSearch, currentLeague, currentTeam, currentCategory]);
+  }, [
+    products,
+    currentSearch,
+    currentLeague,
+    currentTeam,
+    currentCategory,
+    currentGender,
+  ]);
 
   const hasActiveFilters =
-    currentSearch || currentLeague || currentTeam || currentCategory;
+    currentSearch ||
+    currentLeague ||
+    currentTeam ||
+    currentCategory ||
+    currentGender;
 
   return (
     <section
       id="catalogo"
-      className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8"
+      className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8 text-brand-navy"
     >
       <div className="mb-10 flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
         <div>
-          <p className="mb-2 text-sm font-semibold uppercase tracking-[0.2em] text-gray-400">
+          <p className="mb-2 text-sm font-semibold uppercase tracking-[0.2em] text-brand-gold-dark">
             Descubre Distrito Fútbol
           </p>
-          <h2 className="text-4xl font-black tracking-tight text-gray-900">
+          <h2 className="text-4xl font-black tracking-tight text-brand-navy">
             Catálogo
           </h2>
         </div>
@@ -135,17 +164,17 @@ export default function CatalogClient({ products }: Props) {
           <Search className="absolute left-3 text-gray-400" size={20} />
           <input
             type="text"
-            placeholder="Buscar por equipo, jugador, artista, tag..."
+            placeholder="Buscar equipo, jugador, liga, temporada..."
             value={localSearch}
             onChange={(e) => setLocalSearch(e.target.value)}
-            className="w-full rounded-full border border-gray-300 bg-white py-3 pl-10 pr-4 text-sm outline-none transition-colors focus:border-black focus:ring-1 focus:ring-black"
+            className="w-full rounded-full border border-gray-300 bg-white py-3 pl-10 pr-4 text-sm outline-none transition-colors focus:border-brand-navy focus:ring-1 focus:ring-brand-navy placeholder:text-gray-400 text-brand-navy"
           />
         </div>
       </div>
 
       <div className="flex flex-col gap-8 lg:flex-row">
         <button
-          className="flex items-center justify-center gap-2 rounded-lg border border-gray-200 bg-white py-3 font-medium lg:hidden"
+          className="flex items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white py-3 font-semibold text-brand-navy transition hover:border-brand-navy lg:hidden"
           onClick={() => setIsMobileFiltersOpen(!isMobileFiltersOpen)}
         >
           <Filter size={18} />
@@ -158,17 +187,15 @@ export default function CatalogClient({ products }: Props) {
           }`}
         >
           <div className="sticky top-24 space-y-8 rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
-            {/* 1. FILTRO DE CATEGORÍAS PASADO ARRIBA */}
+            {/* 1. FILTRO DE CATEGORÍAS */}
             {availableCategories.length > 0 && (
               <div>
-                <h3 className="mb-4 border-b border-gray-200 pb-2 text-sm font-extrabold uppercase tracking-widest text-black">
+                <h3 className="mb-4 border-b border-gray-200 pb-2 text-sm font-extrabold uppercase tracking-widest text-brand-navy">
                   Categoría
                 </h3>
                 <div className="flex flex-wrap gap-2">
                   {availableCategories.map((cat) => {
-                    // Limpiamos los guiones bajos
                     const displayCat = cat.replace(/_/g, " ");
-                    // Capitalizamos SOLO la primera letra de la frase (Evita el bug de EdicióN)
                     const formattedCat =
                       displayCat.charAt(0).toUpperCase() +
                       displayCat.slice(1).toLowerCase();
@@ -182,10 +209,10 @@ export default function CatalogClient({ products }: Props) {
                             currentCategory === cat ? "" : cat,
                           )
                         }
-                        className={`rounded-full border px-3 py-1 text-xs transition-colors ${
+                        className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
                           currentCategory === cat
-                            ? "bg-black text-white border-black"
-                            : "bg-gray-50 text-gray-600 border-gray-200 hover:border-black"
+                            ? "bg-brand-navy text-white border-brand-navy"
+                            : "bg-gray-50 text-gray-600 border-gray-200 hover:border-brand-navy"
                         }`}
                       >
                         {formattedCat}
@@ -196,16 +223,68 @@ export default function CatalogClient({ products }: Props) {
               </div>
             )}
 
-            {/* 2. FILTRO DE COMPETICIONES */}
+            {/* 2. FILTRO DE CORTE / SECCIÓN (HOMBRE, MUJER, NIÑO) */}
+            <div>
+              <h3 className="mb-3 border-b border-gray-200 pb-2 text-sm font-extrabold uppercase tracking-widest text-brand-navy">
+                Corte / Sección
+              </h3>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  onClick={() =>
+                    updateFilter("gender", currentGender === "man" ? "" : "man")
+                  }
+                  className={`rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-all ${
+                    currentGender === "man"
+                      ? "bg-brand-navy text-white border-brand-navy shadow-sm"
+                      : "bg-gray-50 text-gray-700 border-gray-200 hover:border-brand-navy"
+                  }`}
+                >
+                  Hombre
+                </button>
+                <button
+                  onClick={() =>
+                    updateFilter(
+                      "gender",
+                      currentGender === "woman" ? "" : "woman",
+                    )
+                  }
+                  className={`rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-all ${
+                    currentGender === "woman"
+                      ? "bg-brand-navy text-white border-brand-navy shadow-sm"
+                      : "bg-gray-50 text-gray-700 border-gray-200 hover:border-brand-navy"
+                  }`}
+                >
+                  Mujer
+                </button>
+                <button
+                  onClick={() =>
+                    updateFilter("gender", currentGender === "kid" ? "" : "kid")
+                  }
+                  className={`rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-all ${
+                    currentGender === "kid"
+                      ? "bg-brand-navy text-white border-brand-navy shadow-sm"
+                      : "bg-gray-50 text-gray-700 border-gray-200 hover:border-brand-navy"
+                  }`}
+                >
+                  Niño
+                </button>
+              </div>
+            </div>
+
+            {/* 3. FILTRO DE COMPETICIONES */}
             {availableLeagues.length > 0 && (
               <div>
-                <h3 className="mb-4 border-b border-gray-200 pb-2 text-sm font-extrabold uppercase tracking-widest text-black">
+                <h3 className="mb-4 border-b border-gray-200 pb-2 text-sm font-extrabold uppercase tracking-widest text-brand-navy">
                   Competición
                 </h3>
                 <div className="flex flex-col gap-2">
                   <button
                     onClick={() => updateFilter("league", "")}
-                    className={`text-left text-sm transition-colors ${currentLeague === "" ? "font-bold text-black" : "text-gray-500 hover:text-black"}`}
+                    className={`text-left text-sm transition-colors ${
+                      currentLeague === ""
+                        ? "font-bold text-brand-navy"
+                        : "text-gray-500 hover:text-brand-navy"
+                    }`}
                   >
                     Todas las competiciones
                   </button>
@@ -213,7 +292,11 @@ export default function CatalogClient({ products }: Props) {
                     <button
                       key={league}
                       onClick={() => updateFilter("league", league)}
-                      className={`text-left text-sm transition-colors ${currentLeague === league ? "font-bold text-black" : "text-gray-500 hover:text-black"}`}
+                      className={`text-left text-sm transition-colors ${
+                        currentLeague === league
+                          ? "font-bold text-brand-navy"
+                          : "text-gray-500 hover:text-brand-navy"
+                      }`}
                     >
                       {league}
                     </button>
@@ -222,16 +305,20 @@ export default function CatalogClient({ products }: Props) {
               </div>
             )}
 
-            {/* 3. FILTRO DE EQUIPOS */}
+            {/* 4. FILTRO DE EQUIPOS */}
             {availableTeams.length > 0 && (
               <div>
-                <h3 className="mb-4 border-b border-gray-200 pb-2 text-sm font-extrabold uppercase tracking-widest text-black">
+                <h3 className="mb-4 border-b border-gray-200 pb-2 text-sm font-extrabold uppercase tracking-widest text-brand-navy">
                   Equipo
                 </h3>
                 <div className="flex max-h-48 flex-col gap-2 overflow-y-auto">
                   <button
                     onClick={() => updateFilter("team", "")}
-                    className={`text-left text-sm transition-colors ${currentTeam === "" ? "font-bold text-black" : "text-gray-500 hover:text-black"}`}
+                    className={`text-left text-sm transition-colors ${
+                      currentTeam === ""
+                        ? "font-bold text-brand-navy"
+                        : "text-gray-500 hover:text-brand-navy"
+                    }`}
                   >
                     Todos los equipos
                   </button>
@@ -239,7 +326,11 @@ export default function CatalogClient({ products }: Props) {
                     <button
                       key={team}
                       onClick={() => updateFilter("team", team)}
-                      className={`text-left text-sm transition-colors ${currentTeam === team ? "font-bold text-black" : "text-gray-500 hover:text-black"}`}
+                      className={`text-left text-sm transition-colors ${
+                        currentTeam === team
+                          ? "font-bold text-brand-navy"
+                          : "text-gray-500 hover:text-brand-navy"
+                      }`}
                     >
                       {team}
                     </button>
@@ -251,7 +342,7 @@ export default function CatalogClient({ products }: Props) {
             {hasActiveFilters && (
               <button
                 onClick={clearFilters}
-                className="flex w-full items-center justify-center gap-2 rounded-lg bg-gray-100 py-2.5 text-sm font-medium text-red-600 transition-colors hover:bg-red-50 hover:text-red-700"
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-gray-100 py-2.5 text-sm font-medium text-red-600 transition-colors hover:bg-red-50 hover:text-red-700"
               >
                 <X size={16} />
                 Limpiar filtros
@@ -262,31 +353,73 @@ export default function CatalogClient({ products }: Props) {
 
         <div className="flex-1">
           {filteredProducts.length === 0 ? (
-            <div className="flex min-h-100 flex-col items-center justify-center rounded-3xl border border-dashed border-gray-300 bg-white p-12 text-center">
+            <div className="flex min-h-100 flex-col items-center justify-center rounded-3xl border border-dashed border-gray-300 bg-white p-8 sm:p-12 text-center shadow-sm">
               <Search className="mb-4 text-gray-300" size={48} />
-              <h3 className="mb-2 text-xl font-bold text-gray-900">
-                Sin resultados
+              <h3 className="mb-2 text-xl font-bold text-brand-navy">
+                Sin resultados en la web
               </h3>
-              <p className="mb-6 text-gray-500">
-                No hemos encontrado camisetas que coincidan con tu búsqueda.
+              <p className="mb-4 text-sm sm:text-base text-gray-500 max-w-md">
+                No hemos encontrado ninguna camiseta que coincida con tu
+                búsqueda actual.
               </p>
-              <button
-                onClick={clearFilters}
-                className="rounded-full bg-black px-6 py-2 text-sm font-medium text-white transition-transform hover:scale-105"
-              >
-                Ver todo el catálogo
-              </button>
+
+              {/* Bloque de sugerencia multi-canal */}
+              <div className="mb-6 rounded-2xl bg-gray-50 border border-gray-100 p-5 max-w-lg text-left text-xs sm:text-sm text-gray-600">
+                <p className="font-bold text-brand-navy mb-1.5 flex items-center gap-2">
+                  <MessageCircle size={18} className="text-brand-navy" />
+                  ¿Buscas un modelo o edición especial?
+                </p>
+                <p className="leading-relaxed">
+                  Es muy probable que la tengamos o te la podamos conseguir{" "}
+                  <strong>fuera de catálogo</strong>. Escríbenos por cualquiera
+                  de nuestras redes o por email con lo que buscas y te ayudamos
+                  directamente:
+                </p>
+              </div>
+
+              {/* Botones de contacto */}
+              <div className="flex flex-wrap justify-center items-center gap-3">
+                <a
+                  href="https://instagram.com/distrito_futbol"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="rounded-full bg-brand-navy px-5 py-2.5 text-xs sm:text-sm font-semibold text-white transition-all hover:bg-brand-navy-light hover:scale-105"
+                >
+                  Instagram
+                </a>
+                <a
+                  href="https://tiktok.com/@distrito_futbol"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="rounded-full bg-brand-navy px-5 py-2.5 text-xs sm:text-sm font-semibold text-white transition-all hover:bg-brand-navy-light hover:scale-105"
+                >
+                  TikTok
+                </a>
+                <a
+                  href="mailto:contacto@distritofutbol.com"
+                  className="rounded-full bg-brand-navy px-5 py-2.5 text-xs sm:text-sm font-semibold text-white transition-all hover:bg-brand-navy-light hover:scale-105 flex items-center gap-1.5"
+                >
+                  <Mail size={14} /> Correo
+                </a>
+                <button
+                  onClick={clearFilters}
+                  className="rounded-full border border-gray-300 bg-white px-5 py-2.5 text-xs sm:text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50"
+                >
+                  Limpiar filtros
+                </button>
+              </div>
             </div>
           ) : (
             <>
-              <p className="mb-4 text-sm text-gray-500">
+              <p className="mb-4 text-sm text-gray-500 font-medium">
                 Mostrando{" "}
-                <span className="font-bold text-black">
+                <span className="font-bold text-brand-navy">
                   {filteredProducts.length}
                 </span>{" "}
-                productos
+                producto{filteredProducts.length !== 1 ? "s" : ""}
               </p>
-              <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+
+              <div className="grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-3">
                 {filteredProducts.map((product) => (
                   <ProductCard key={product.id} product={product} />
                 ))}

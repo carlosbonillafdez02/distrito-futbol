@@ -50,7 +50,7 @@ export default function SizeGuideModal({
             </h4>
             <div className="overflow-x-auto rounded-xl border border-gray-200">
               <table className="w-full text-left text-xs whitespace-nowrap">
-                <thead className="bg-[#0b1b36] text-white uppercase">
+                <thead className="bg-navy-900 text-white uppercase">
                   <tr>
                     <th className="px-4 py-3 font-semibold">Talla</th>
                     <th className="px-4 py-3 font-semibold">Largo (cm)</th>
@@ -121,7 +121,7 @@ export default function SizeGuideModal({
             </h4>
             <div className="overflow-x-auto rounded-xl border border-gray-200">
               <table className="w-full text-left text-xs whitespace-nowrap">
-                <thead className="bg-[#0b1b36] text-white uppercase">
+                <thead className="bg-navy-900 text-white uppercase">
                   <tr>
                     <th className="px-4 py-3 font-semibold">Talla</th>
                     <th className="px-4 py-3 font-semibold">Largo (cm)</th>
@@ -185,7 +185,7 @@ export default function SizeGuideModal({
             </h4>
             <div className="overflow-x-auto rounded-xl border border-gray-200">
               <table className="w-full text-left text-xs whitespace-nowrap">
-                <thead className="bg-[#0b1b36] text-white uppercase">
+                <thead className="bg-navy-900 text-white uppercase">
                   <tr>
                     <th className="px-4 py-3 font-semibold">Talla</th>
                     <th className="px-4 py-3 font-semibold">Largo (cm)</th>
@@ -230,7 +230,7 @@ export default function SizeGuideModal({
             </h4>
             <div className="overflow-x-auto rounded-xl border border-gray-200">
               <table className="w-full text-left text-xs whitespace-nowrap">
-                <thead className="bg-[#0b1b36] text-white uppercase">
+                <thead className="bg-navy-900 text-white uppercase">
                   <tr>
                     <th className="px-4 py-3 font-semibold">Talla</th>
                     <th className="px-4 py-3 font-semibold">Edad aprox.</th>

@@ -17,19 +17,19 @@ export default function Footer() {
       <div className="border-b border-gray-100">
         <div className="mx-auto grid max-w-7xl grid-cols-1 gap-6 px-6 py-10 md:grid-cols-3">
           <div className="flex items-center gap-3 text-gray-700">
-            <Truck className="h-5 w-5 text-black" />
+            <Truck className="h-5 w-5 text-brand-navy" />
             <span className="text-sm font-medium">
               Envío estándar en 2 semanas
             </span>{" "}
           </div>
 
           <div className="flex items-center gap-3 text-gray-700">
-            <ShieldCheck className="h-5 w-5 text-black" />
+            <ShieldCheck className="h-5 w-5 text-brand-navy" />
             <span className="text-sm font-medium">Pago seguro</span>
           </div>
 
           <div className="flex items-center gap-3 text-gray-700">
-            <RefreshCcw className="h-5 w-5 text-black" />
+            <RefreshCcw className="h-5 w-5 text-brand-navy" />
             <span className="text-sm font-medium">Devoluciones fáciles</span>
           </div>
         </div>
@@ -41,7 +41,9 @@ export default function Footer() {
       <div className="mx-auto grid max-w-7xl grid-cols-1 gap-12 px-6 py-16 md:grid-cols-3">
         {/* BRAND */}
         <div>
-          <h2 className="text-2xl font-black tracking-tight">Distrito Fútbol</h2>
+          <h2 className="text-2xl font-black tracking-tight text-brand-navy">
+            Distrito Fútbol
+          </h2>
 
           <p className="mt-4 text-sm leading-relaxed text-gray-500">
             Tu tienda de confianza para equipaciones y camisetas de fútbol.
@@ -52,7 +54,7 @@ export default function Footer() {
 
         {/* LINKS */}
         <div>
-          <h3 className="text-sm font-bold uppercase tracking-wider text-gray-900">
+          <h3 className="text-sm font-bold uppercase tracking-wider text-brand-navy">
             Navegación
           </h3>
 
@@ -65,7 +67,7 @@ export default function Footer() {
               <li key={item.href}>
                 <Link
                   href={item.href}
-                  className="transition hover:translate-x-1 hover:text-black"
+                  className="transition hover:translate-x-1 hover:text-brand-navy"
                 >
                   {item.label}
                 </Link>
@@ -76,26 +78,26 @@ export default function Footer() {
 
         {/* SOCIAL */}
         <div>
-          <h3 className="text-sm font-bold uppercase tracking-wider text-gray-900">
+          <h3 className="text-sm font-bold uppercase tracking-wider text-brand-navy">
             Contacto
           </h3>
 
           <div className="mt-5 space-y-4 text-sm text-gray-500">
             {/* EMAIL */}
             <a
-              href="mailto:info@Distrito Fútbol.com"
-              className="flex items-center gap-3 transition hover:text-black"
+              href="mailto:contacto@distritofutbol.com"
+              className="flex items-center gap-3 transition hover:text-brand-navy"
             >
               <Mail className="h-4 w-4" />
-              info@Distrito Fútbol.com
+              contacto@distritofutbol.com
             </a>
 
             {/* INSTAGRAM */}
             <a
-              href="https://instagram.com/Distrito Fútbol"
+              href="https://instagram.com/distrito_futbol"
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center gap-3 transition hover:text-black"
+              className="flex items-center gap-3 transition hover:text-brand-navy"
             >
               <Camera className="h-4 w-4" />
               Instagram
@@ -103,10 +105,10 @@ export default function Footer() {
 
             {/* TIKTOK */}
             <a
-              href="https://tiktok.com/@Distrito Fútbol"
+              href="https://tiktok.com/@distrito_futbol"
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center gap-3 transition hover:text-black"
+              className="flex items-center gap-3 transition hover:text-brand-navy"
             >
               <Music2 className="h-4 w-4" />
               TikTok
@@ -121,15 +123,16 @@ export default function Footer() {
       <div className="border-t border-gray-200">
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-6 py-6 text-xs text-gray-400 md:flex-row">
           <p>
-            © {new Date().getFullYear()} Distrito Fútbol. Todos los derechos reservados.
+            © {new Date().getFullYear()} Distrito Fútbol. Todos los derechos
+            reservados.
           </p>
 
           <div className="flex gap-6">
-            <Link className="transition hover:text-black" href="/privacy">
+            <Link className="transition hover:text-brand-navy" href="/privacy">
               Privacidad
             </Link>
 
-            <Link className="transition hover:text-black" href="/terms">
+            <Link className="transition hover:text-brand-navy" href="/terms">
               Términos
             </Link>
           </div>

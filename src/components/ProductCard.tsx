@@ -27,7 +27,7 @@ export default function ProductCard({ product }: Props) {
           duration-300
           hover:-translate-y-1
           hover:shadow-2xl
-          hover:border-gray-300
+          hover:border-brand-navy/30
         "
       >
         <div className="relative aspect-square overflow-hidden bg-gray-100">
@@ -77,7 +77,7 @@ export default function ProductCard({ product }: Props) {
         {/* CONTENIDO */}
         <div className="flex flex-col gap-4 p-5">
           <div>
-            <h3 className="line-clamp-1 text-lg font-semibold text-gray-900">
+            <h3 className="line-clamp-1 text-lg font-semibold text-brand-navy">
               {product.name}
             </h3>
 
@@ -88,21 +88,21 @@ export default function ProductCard({ product }: Props) {
 
           {/* FOOTER (Precio y Botón) */}
           <div className="flex items-center justify-between mt-2">
-            <p className="text-2xl font-bold tracking-tight text-gray-900">
+            <p className="text-2xl font-bold tracking-tight text-brand-navy">
               {product.price}€
             </p>
 
             <span
               className="
                 rounded-full
-                bg-black
+                bg-brand-navy
                 px-4
                 py-2
                 text-sm
                 font-medium
                 text-white
                 transition
-                group-hover:bg-gray-800
+                group-hover:bg-brand-navy-light
               "
             >
               Ver producto

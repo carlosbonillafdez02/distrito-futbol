@@ -199,7 +199,7 @@ export default function ProductOptions({
         {/* 1. EDAD / FORMATO */}
         {!isWomanProduct && (
           <div>
-            <h3 className="mb-3 flex items-center justify-between text-sm font-bold uppercase tracking-wider text-gray-900">
+            <h3 className="mb-3 flex items-center justify-between text-sm font-bold uppercase tracking-wider text-foreground">
               Formato
             </h3>
             <div
@@ -212,8 +212,8 @@ export default function ProductOptions({
                   onClick={() => handleAgeGroupChange(g)}
                   className={`rounded-xl border py-3 text-sm font-medium transition-colors ${
                     ageGroup === g
-                      ? "border-black bg-black text-white"
-                      : "border-gray-200 bg-white text-gray-700 hover:border-black"
+                      ? "border-primary bg-primary text-primary-foreground"
+                      : "border-border bg-card text-foreground hover:border-primary"
                   }`}
                 >
                   {g}
@@ -226,17 +226,17 @@ export default function ProductOptions({
         {/* 2. EQUIPACIÓN COMPLETA */}
         {!isWomanProduct && (isKid || productAllowsFullKit) && (
           <div>
-            <h3 className="mb-3 flex items-center justify-between text-sm font-bold uppercase tracking-wider text-gray-900">
+            <h3 className="mb-3 flex items-center justify-between text-sm font-bold uppercase tracking-wider text-foreground">
               ¿Añadir Pantalón?
               {!isKid && isFullKitAdult && (
-                <span className="text-xs text-green-600">
+                <span className="text-xs text-emerald-600">
                   +{PRICING_ADDONS.ADULT_FULL_KIT}€
                 </span>
               )}
             </h3>
 
             {isKid ? (
-              <div className="mt-2 flex items-start gap-2 rounded-xl border border-blue-100 bg-blue-50 p-3 text-sm text-blue-800">
+              <div className="mt-2 flex items-start gap-2 rounded-xl border border-blue-500/20 bg-blue-500/10 p-3 text-sm text-blue-600 dark:text-blue-400">
                 <Info className="mt-0.5 shrink-0" size={16} />
                 <p>
                   Las tallas de niño siempre vienen como{" "}
@@ -251,8 +251,8 @@ export default function ProductOptions({
                   onClick={() => setIsFullKitAdult(false)}
                   className={`rounded-xl border py-2.5 text-sm font-medium transition-colors ${
                     !isFullKitAdult
-                      ? "border-black bg-black text-white"
-                      : "border-gray-200 bg-white text-gray-700 hover:border-black"
+                      ? "border-primary bg-primary text-primary-foreground"
+                      : "border-border bg-card text-foreground hover:border-primary"
                   }`}
                 >
                   Solo Camiseta
@@ -262,8 +262,8 @@ export default function ProductOptions({
                   onClick={() => setIsFullKitAdult(true)}
                   className={`rounded-xl border py-2.5 text-sm font-medium transition-colors ${
                     isFullKitAdult
-                      ? "border-black bg-black text-white"
-                      : "border-gray-200 bg-white text-gray-700 hover:border-black"
+                      ? "border-primary bg-primary text-primary-foreground"
+                      : "border-border bg-card text-foreground hover:border-primary"
                   }`}
                 >
                   Conjunto Completo
@@ -275,10 +275,10 @@ export default function ProductOptions({
 
         {/* 3. VERSIÓN */}
         <div>
-          <h3 className="mb-3 flex items-center justify-between text-sm font-bold uppercase tracking-wider text-gray-900">
+          <h3 className="mb-3 flex items-center justify-between text-sm font-bold uppercase tracking-wider text-foreground">
             Versión de Camiseta
             {version === "Player" && !isPlayerDisabled && (
-              <span className="text-xs text-green-600">
+              <span className="text-xs text-emerald-600">
                 +{PRICING_ADDONS.PLAYER_VERSION}€
               </span>
             )}
@@ -294,10 +294,10 @@ export default function ProductOptions({
                   onClick={() => handleVersionChange(v)}
                   className={`rounded-xl border py-2.5 text-sm font-medium transition-colors ${
                     isDisabled
-                      ? "border-gray-200 bg-gray-100 text-gray-400 cursor-not-allowed opacity-60"
+                      ? "border-border bg-muted text-muted-foreground cursor-not-allowed opacity-60"
                       : version === v
-                        ? "border-black bg-black text-white"
-                        : "border-gray-200 bg-white text-gray-700 hover:border-black"
+                        ? "border-primary bg-primary text-primary-foreground"
+                        : "border-border bg-card text-foreground hover:border-primary"
                   }`}
                 >
                   {v}
@@ -306,7 +306,7 @@ export default function ProductOptions({
             })}
           </div>
           {isPlayerDisabled && (
-            <p className="mt-2 text-xs text-gray-500">
+            <p className="mt-2 text-xs text-muted-foreground">
               {isKid
                 ? "La versión Player no está disponible para modelo de niño."
                 : "La versión Player no está disponible para este producto."}
@@ -316,11 +316,11 @@ export default function ProductOptions({
 
         {/* 4. PARCHES (IZQUIERDA Y DERECHA) */}
         <div ref={patchesRef} className="space-y-4">
-          <h3 className="mb-3 flex items-center justify-between text-sm font-bold uppercase tracking-wider text-gray-900">
+          <h3 className="mb-3 flex items-center justify-between text-sm font-bold uppercase tracking-wider text-foreground">
             Parches
             {!isPatchesDisabled &&
               (leftPatch.id !== "none" || rightPatch.id !== "none") && (
-                <span className="text-xs text-green-600">
+                <span className="text-xs text-emerald-600">
                   +
                   {(leftPatch.id !== "none" ? PRICING_ADDONS.PATCH : 0) +
                     (rightPatch.id !== "none" ? PRICING_ADDONS.PATCH : 0)}
@@ -332,7 +332,7 @@ export default function ProductOptions({
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             {/* Manga Izquierda */}
             <div className="relative">
-              <label className="mb-1.5 block text-xs font-semibold text-gray-600">
+              <label className="mb-1.5 block text-xs font-semibold text-muted-foreground">
                 MANGA IZQUIERDA
               </label>
               <button
@@ -344,8 +344,8 @@ export default function ProductOptions({
                 }}
                 className={`flex w-full items-center justify-between rounded-xl border px-4 py-3 text-left focus:outline-none transition-colors ${
                   isPatchesDisabled
-                    ? "border-gray-200 bg-gray-100 text-gray-400 cursor-not-allowed opacity-60"
-                    : "border-gray-300 bg-white text-gray-900 focus:ring-2 focus:ring-black"
+                    ? "border-border bg-muted text-muted-foreground cursor-not-allowed opacity-60"
+                    : "border-border bg-card text-foreground focus:ring-2 focus:ring-primary"
                 }`}
               >
                 <div className="flex items-center gap-3">
@@ -359,19 +359,19 @@ export default function ProductOptions({
                     />
                   )}
                   <span
-                    className={`text-sm font-medium ${isPatchesDisabled ? "text-gray-400" : "text-gray-900"}`}
+                    className={`text-sm font-medium ${isPatchesDisabled ? "text-muted-foreground" : "text-foreground"}`}
                   >
                     {leftPatch.name}
                   </span>
                 </div>
                 <ChevronDown
                   size={18}
-                  className={`text-gray-400 transition-transform ${isLeftPatchOpen ? "rotate-180" : ""}`}
+                  className={`text-muted-foreground transition-transform ${isLeftPatchOpen ? "rotate-180" : ""}`}
                 />
               </button>
 
               {isLeftPatchOpen && !isPatchesDisabled && (
-                <div className="absolute z-10 mt-2 w-full overflow-hidden rounded-xl border border-gray-200 bg-white shadow-lg">
+                <div className="absolute z-10 mt-2 w-full overflow-hidden rounded-xl border border-border bg-card shadow-lg">
                   {AVAILABLE_PATCHES.map((p) => (
                     <button
                       key={`left-${p.id}`}
@@ -380,7 +380,7 @@ export default function ProductOptions({
                         setLeftPatch(p);
                         setIsLeftPatchOpen(false);
                       }}
-                      className={`flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-gray-50 ${leftPatch.id === p.id ? "bg-gray-50" : ""}`}
+                      className={`flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-muted/50 ${leftPatch.id === p.id ? "bg-muted/50" : ""}`}
                     >
                       {p.image ? (
                         <Image
@@ -391,13 +391,13 @@ export default function ProductOptions({
                           className="object-contain"
                         />
                       ) : (
-                        <div className="h-5 w-5 rounded-full bg-gray-100" />
+                        <div className="h-5 w-5 rounded-full bg-muted" />
                       )}
-                      <span className="flex-1 text-sm font-medium text-gray-900">
+                      <span className="flex-1 text-sm font-medium text-foreground">
                         {p.name}
                       </span>
                       {leftPatch.id === p.id && (
-                        <Check size={16} className="text-black" />
+                        <Check size={16} className="text-primary" />
                       )}
                     </button>
                   ))}
@@ -407,7 +407,7 @@ export default function ProductOptions({
 
             {/* Manga Derecha */}
             <div className="relative">
-              <label className="mb-1.5 block text-xs font-semibold text-gray-600">
+              <label className="mb-1.5 block text-xs font-semibold text-muted-foreground">
                 MANGA DERECHA
               </label>
               <button
@@ -419,8 +419,8 @@ export default function ProductOptions({
                 }}
                 className={`flex w-full items-center justify-between rounded-xl border px-4 py-3 text-left focus:outline-none transition-colors ${
                   isPatchesDisabled
-                    ? "border-gray-200 bg-gray-100 text-gray-400 cursor-not-allowed opacity-60"
-                    : "border-gray-300 bg-white text-gray-900 focus:ring-2 focus:ring-black"
+                    ? "border-border bg-muted text-muted-foreground cursor-not-allowed opacity-60"
+                    : "border-border bg-card text-foreground focus:ring-2 focus:ring-primary"
                 }`}
               >
                 <div className="flex items-center gap-3">
@@ -434,19 +434,19 @@ export default function ProductOptions({
                     />
                   )}
                   <span
-                    className={`text-sm font-medium ${isPatchesDisabled ? "text-gray-400" : "text-gray-900"}`}
+                    className={`text-sm font-medium ${isPatchesDisabled ? "text-muted-foreground" : "text-foreground"}`}
                   >
                     {rightPatch.name}
                   </span>
                 </div>
                 <ChevronDown
                   size={18}
-                  className={`text-gray-400 transition-transform ${isRightPatchOpen ? "rotate-180" : ""}`}
+                  className={`text-muted-foreground transition-transform ${isRightPatchOpen ? "rotate-180" : ""}`}
                 />
               </button>
 
               {isRightPatchOpen && !isPatchesDisabled && (
-                <div className="absolute z-10 mt-2 w-full overflow-hidden rounded-xl border border-gray-200 bg-white shadow-lg">
+                <div className="absolute z-10 mt-2 w-full overflow-hidden rounded-xl border border-border bg-card shadow-lg">
                   {AVAILABLE_PATCHES.map((p) => (
                     <button
                       key={`right-${p.id}`}
@@ -455,7 +455,7 @@ export default function ProductOptions({
                         setRightPatch(p);
                         setIsRightPatchOpen(false);
                       }}
-                      className={`flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-gray-50 ${rightPatch.id === p.id ? "bg-gray-50" : ""}`}
+                      className={`flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-muted/50 ${rightPatch.id === p.id ? "bg-muted/50" : ""}`}
                     >
                       {p.image ? (
                         <Image
@@ -466,13 +466,13 @@ export default function ProductOptions({
                           className="object-contain"
                         />
                       ) : (
-                        <div className="h-5 w-5 rounded-full bg-gray-100" />
+                        <div className="h-5 w-5 rounded-full bg-muted" />
                       )}
-                      <span className="flex-1 text-sm font-medium text-gray-900">
+                      <span className="flex-1 text-sm font-medium text-foreground">
                         {p.name}
                       </span>
                       {rightPatch.id === p.id && (
-                        <Check size={16} className="text-black" />
+                        <Check size={16} className="text-primary" />
                       )}
                     </button>
                   ))}
@@ -482,7 +482,7 @@ export default function ProductOptions({
           </div>
 
           {isPatchesDisabled && (
-            <p className="mt-2 text-xs text-gray-500">
+            <p className="mt-2 text-xs text-muted-foreground">
               {isKid
                 ? "Los parches no están disponibles para modelo de niño."
                 : "Los parches no están disponibles para este producto."}
@@ -492,15 +492,15 @@ export default function ProductOptions({
 
         {/* 5. TALLA */}
         <div>
-          <h3 className="mb-3 flex items-center justify-between text-sm font-bold uppercase tracking-wider text-gray-900">
+          <h3 className="mb-3 flex items-center justify-between text-sm font-bold uppercase tracking-wider text-foreground">
             Talla
             <button
               type="button"
               onClick={() => setIsSizeGuideOpen(true)}
-              className="group flex items-center gap-1.5 text-xs font-normal text-gray-500 hover:text-black transition-colors"
+              className="group flex items-center gap-1.5 text-xs font-normal text-muted-foreground hover:text-foreground transition-colors"
             >
               <Ruler size={14} />
-              <span className="underline decoration-gray-300 group-hover:decoration-black">
+              <span className="underline decoration-border group-hover:decoration-foreground">
                 Guía de tallas
               </span>
             </button>
@@ -513,8 +513,8 @@ export default function ProductOptions({
                 onClick={() => setSize(s)}
                 className={`rounded-xl border py-3 text-sm font-bold transition-colors ${
                   size === s
-                    ? "border-black bg-black text-white"
-                    : "border-gray-200 bg-white text-gray-900 hover:border-black"
+                    ? "border-primary bg-primary text-primary-foreground"
+                    : "border-border bg-card text-foreground hover:border-primary"
                 }`}
               >
                 {s}
@@ -525,18 +525,18 @@ export default function ProductOptions({
 
         {/* 6. NOMBRE Y DORSAL */}
         {product.is_customizable && (
-          <div className="rounded-2xl border border-gray-200 bg-gray-50 p-5">
-            <h3 className="mb-4 flex items-center justify-between text-sm font-bold uppercase tracking-wider text-gray-900">
+          <div className="rounded-2xl border border-border bg-muted/40 p-5">
+            <h3 className="mb-4 flex items-center justify-between text-sm font-bold uppercase tracking-wider text-foreground">
               Personalizar Dorsal
               {(customName || customNumber) && (
-                <span className="text-xs text-green-600">
+                <span className="text-xs text-emerald-600">
                   +{PRICING_ADDONS.CUSTOM_NAME_NUMBER}€
                 </span>
               )}
             </h3>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
-                <label className="mb-1.5 block text-xs font-semibold text-gray-600">
+                <label className="mb-1.5 block text-xs font-semibold text-muted-foreground">
                   NOMBRE
                 </label>
                 <input
@@ -545,11 +545,11 @@ export default function ProductOptions({
                   value={customName}
                   onChange={(e) => setCustomName(e.target.value.toUpperCase())}
                   placeholder="Ej: MESSI"
-                  className="w-full rounded-xl border border-gray-300 px-4 py-2.5 text-sm uppercase transition-colors focus:border-black focus:outline-none focus:ring-1 focus:ring-black"
+                  className="w-full rounded-xl border border-border bg-card px-4 py-2.5 text-sm uppercase text-foreground transition-colors focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
                 />
               </div>
               <div>
-                <label className="mb-1.5 block text-xs font-semibold text-gray-600">
+                <label className="mb-1.5 block text-xs font-semibold text-muted-foreground">
                   DORSAL
                 </label>
                 <input
@@ -560,7 +560,7 @@ export default function ProductOptions({
                     setCustomNumber(e.target.value.replace(/\D/g, ""))
                   }
                   placeholder="Ej: 10"
-                  className="w-full rounded-xl border border-gray-300 px-4 py-2.5 text-sm transition-colors focus:border-black focus:outline-none focus:ring-1 focus:ring-black"
+                  className="w-full rounded-xl border border-border bg-card px-4 py-2.5 text-sm text-foreground transition-colors focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
                 />
               </div>
             </div>
@@ -572,7 +572,7 @@ export default function ProductOptions({
           type="button"
           onClick={handleAddToCart}
           disabled={!size}
-          className="mt-4 w-full rounded-xl bg-black py-4 text-sm font-bold text-white transition-transform active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 hover:bg-gray-900"
+          className="mt-4 w-full rounded-xl bg-primary py-4 text-sm font-bold text-primary-foreground transition-transform active:scale-[0.98] hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
         >
           {size ? "Añadir al carrito" : "Selecciona una talla"}
         </button>

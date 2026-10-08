@@ -21,12 +21,9 @@ export default function ProductClient({ product }: Props) {
   const [mainImage, setMainImage] = useState<string>(images[0] || "");
   const [showToast, setShowToast] = useState(false);
 
-  // NUEVO: Estado para el precio dinámico que mostrará la pantalla
   const [totalPrice, setTotalPrice] = useState<number>(Number(product.price));
 
   const handleAddToCart = (item: Omit<CartItem, "id">) => {
-    // Generamos un ID ultra-específico para evitar que se mezclen camisetas distintas
-    // Actualizado con los nuevos campos
     const cartItemId = `${product.id}-${item.age_group}-${item.is_full_kit ? "kit" : "shirt"}-${item.size}-${item.version}-${item.left_patch || "none"}-${item.right_patch || "none"}-${item.custom_name || ""}-${item.custom_number || ""}`;
 
     addToCart({
@@ -35,12 +32,10 @@ export default function ProductClient({ product }: Props) {
       quantity: item.quantity,
       size: item.size,
       version: item.version,
-      // NUEVOS CAMPOS:
       age_group: item.age_group,
       is_full_kit: item.is_full_kit,
       left_patch: item.left_patch,
       right_patch: item.right_patch,
-      // ------------
       custom_name: item.custom_name || undefined,
       custom_number: item.custom_number || undefined,
       price: item.price,
@@ -53,12 +48,16 @@ export default function ProductClient({ product }: Props) {
   };
 
   return (
-    <main className="min-h-screen bg-[#f9fafb] text-[#111827]">
+    <main className="min-h-screen bg-[#f9fafb] text-brand-navy">
       <Navbar />
 
+      {/* El grid padre */}
       <section className="mx-auto grid max-w-7xl gap-14 px-6 py-12 lg:grid-cols-2">
-        {/* GALERÍA DE IMÁGENES (Se mantiene igual) */}
-        <div className="space-y-4">
+        {/* 
+          1. AÑADIDO 'min-w-0' A ESTE DIV: 
+          Esto evita que el carrusel de miniaturas expanda el grid más allá del móvil.
+        */}
+        <div className="space-y-4 min-w-0">
           <div className="relative aspect-square overflow-hidden rounded-3xl border border-gray-200 bg-white">
             {mainImage ? (
               <Image
@@ -83,7 +82,7 @@ export default function ProductClient({ product }: Props) {
                   onClick={() => setMainImage(img)}
                   className={`
                     relative aspect-square w-24 shrink-0 overflow-hidden rounded-2xl border-2 transition-all
-                    ${mainImage === img ? "border-black" : "border-transparent opacity-70 hover:opacity-100"}
+                    ${mainImage === img ? "border-brand-navy" : "border-transparent opacity-70 hover:opacity-100"}
                   `}
                 >
                   <Image
@@ -98,9 +97,13 @@ export default function ProductClient({ product }: Props) {
           )}
         </div>
 
-        {/* INFO DEL PRODUCTO */}
-        <div className="flex flex-col justify-center">
-          <h1 className="text-4xl font-black tracking-tight lg:text-5xl">
+        {/* 
+          2. AÑADIDO 'min-w-0' A ESTE DIV POR PRECAUCIÓN:
+          Por si acaso dentro de <ProductOptions /> tienes algún flex sin flex-wrap (ej. botones de tallas) 
+          que también intente desbordar.
+        */}
+        <div className="flex flex-col justify-center min-w-0">
+          <h1 className="text-4xl font-black tracking-tight lg:text-5xl wrap-break-word text-brand-navy">
             {product.name}
           </h1>
 
@@ -110,9 +113,8 @@ export default function ProductClient({ product }: Props) {
             </p>
           )}
 
-          {/* Precio Dinámico (Se actualiza al añadir extras) */}
           <div className="mb-8 mt-8">
-            <p className="text-4xl font-black">
+            <p className="text-4xl font-black text-brand-navy">
               {totalPrice.toFixed(2).replace(".", ",")}€
             </p>
             {totalPrice > Number(product.price) && (
@@ -127,14 +129,14 @@ export default function ProductClient({ product }: Props) {
           <ProductOptions
             product={product}
             onAddToCart={handleAddToCart}
-            onPriceChange={setTotalPrice} // Pasamos la función para que Options controle el precio visual
+            onPriceChange={setTotalPrice}
           />
         </div>
       </section>
 
-      {/* Toast flotante (Se mantiene igual) */}
+      {/* Toast flotante */}
       <div
-        className={`fixed bottom-6 right-6 z-50 flex items-center gap-3 rounded-2xl bg-black px-5 py-4 text-white shadow-2xl transition-all duration-300 ${
+        className={`fixed bottom-6 right-6 z-50 flex items-center gap-3 rounded-2xl bg-brand-navy px-5 py-4 text-white shadow-2xl transition-all duration-300 ${
           showToast
             ? "translate-y-0 scale-100 opacity-100"
             : "pointer-events-none translate-y-4 scale-95 opacity-0"
@@ -145,7 +147,7 @@ export default function ProductClient({ product }: Props) {
         </div>
         <div>
           <p className="text-sm font-bold">¡Producto añadido!</p>
-          <p className="line-clamp-1 text-xs text-gray-400">{product.name}</p>
+          <p className="line-clamp-1 text-xs text-gray-300">{product.name}</p>
         </div>
       </div>
 

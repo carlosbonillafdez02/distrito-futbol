@@ -35,7 +35,7 @@ export default function PayPalButton({
       <PayPalButtons
         style={{
           layout: "vertical",
-          color: "black",
+          color: "gold", // Ajustado para encajar con brand-gold (colores nativos soportados: gold, blue, silver, white, black)
           shape: "rect",
           label: "pay",
         }}
