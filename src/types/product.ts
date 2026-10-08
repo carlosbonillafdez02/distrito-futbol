@@ -16,6 +16,7 @@ export interface Product {
   team: string;
   category: ProductCategory;
   tags: string[];
+  is_women: boolean;
   is_customizable: boolean;
   has_player_version: boolean;
   has_patches: boolean;

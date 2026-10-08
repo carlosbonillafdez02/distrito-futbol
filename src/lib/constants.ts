@@ -2,16 +2,20 @@
 export const PRICING_ADDONS = {
   CUSTOM_NAME_NUMBER: 15, // Precio por añadir nombre y dorsal
   PLAYER_VERSION: 10, // Incremento por versión jugador (más ajustada/transpirable)
-  PATCH: 5, // Incremento por CADA parche (o por pack, como decidas)
+  PATCH: 5, // Incremento por CADA parche
   KIDS_FULL_KIT: 5, // Incremento por equipación completa de niño (pantalón incluido)
   ADULT_FULL_KIT: 15, // Incremento por pedir pantalón en tallas de adulto
 };
 
-export const ADULT_SIZES = ["S", "M", "L", "XL", "XXL"];
-export const KIDS_SIZES = ["16", "18", "20", "22", "24", "26", "28"];
+// Tallas centralizadas por tipo/categoría según proveedor
+export const SIZES_BY_TYPE = {
+  fan: ["S", "M", "L", "XL", "XXL", "3XL", "4XL"], // Sección 1: Aficionado[cite: 1]
+  player: ["S", "M", "L", "XL", "XXL", "3XL"], // Sección 2: Jugador[cite: 1]
+  women: ["S", "M", "L", "XL"], // Sección 3: Mujer[cite: 1]
+  kids: ["16", "18", "20", "22", "24", "26", "28"], // Sección 4: Niños[cite: 1]
+};
 
 // Lista de parches de prueba
-// Las imágenes pueden ser URLs de prueba por ahora. Luego las cambias por las de tu bucket de Supabase.
 export const AVAILABLE_PATCHES = [
   {
     id: "none",

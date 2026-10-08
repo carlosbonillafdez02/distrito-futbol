@@ -7,8 +7,7 @@ import { CartItem } from "@/types/cart";
 import {
   PRICING_ADDONS,
   AVAILABLE_PATCHES,
-  KIDS_SIZES,
-  ADULT_SIZES,
+  SIZES_BY_TYPE,
 } from "@/lib/constants";
 import { ChevronDown, Check, Ruler, Info } from "lucide-react";
 import SizeGuideModal from "@/components/SizeGuideModal";
@@ -41,14 +40,24 @@ export default function ProductOptions({
 
   const patchesRef = useRef<HTMLDivElement>(null);
 
-  // 2. Lógica derivada
-  const currentSizes = ageGroup === "Niño" ? KIDS_SIZES : ADULT_SIZES;
+  // 2. Lógica derivada y Tallas centralizadas
   const isKid = ageGroup === "Niño";
+  const isWomanProduct = Boolean(product.is_women);
 
-  // Verificamos si el producto soporta estas opciones
+  // Función helper para obtener las tallas según la configuración
+  const getSizes = (kid: boolean, woman: boolean, ver: "Fan" | "Player") => {
+    if (kid) return SIZES_BY_TYPE.kids;
+    if (woman) return SIZES_BY_TYPE.women;
+    if (ver === "Player") return SIZES_BY_TYPE.player;
+    return SIZES_BY_TYPE.fan;
+  };
+
+  // Tallas actuales basadas en el estado
+  const currentSizes = getSizes(isKid, isWomanProduct, version);
+
+  // Verificamos si el producto soporta estas opciones directamente desde la BD
   const productAllowsPlayer = product.has_player_version !== false;
   const productAllowsPatches = product.has_patches !== false;
-  // Añadimos comprobación para el pantalón de adulto (los niños siempre lo llevan)
   const productAllowsFullKit = product.can_be_full_kit !== false;
 
   // Opciones de edad basadas en el producto
@@ -56,23 +65,26 @@ export default function ProductOptions({
     ? (["Adulto", "Niño"] as const)
     : (["Adulto"] as const);
 
-  // Las opciones se deshabilitan si es niño O si el producto no las admite
+  // Las opciones se deshabilitan únicamente si es niño o si los datos de la BD no las admiten
   const isPlayerDisabled = isKid || !productAllowsPlayer;
   const isPatchesDisabled = isKid || !productAllowsPatches;
 
   // 3. Handlers
   const handleAgeGroupChange = (newAge: "Adulto" | "Niño") => {
     setAgeGroup(newAge);
-    const newSizes = newAge === "Niño" ? KIDS_SIZES : ADULT_SIZES;
-    if (!newSizes.includes(size)) {
+
+    const newIsKid = newAge === "Niño";
+    const newVersion = newIsKid || !productAllowsPlayer ? "Fan" : version;
+    const nextSizes = getSizes(newIsKid, isWomanProduct, newVersion);
+
+    if (size && !nextSizes.includes(size)) {
       setSize("");
     }
 
-    // Reseteamos versiones, parches o kits si cambia de grupo o no se admiten
-    if (newAge === "Niño" || !productAllowsPlayer) {
+    if (newIsKid || !productAllowsPlayer) {
       setVersion("Fan");
     }
-    if (newAge === "Niño" || !productAllowsPatches) {
+    if (newIsKid || !productAllowsPatches) {
       setLeftPatch(AVAILABLE_PATCHES[0]);
       setRightPatch(AVAILABLE_PATCHES[0]);
       setIsLeftPatchOpen(false);
@@ -83,10 +95,18 @@ export default function ProductOptions({
     }
   };
 
+  const handleVersionChange = (newVersion: "Fan" | "Player") => {
+    setVersion(newVersion);
+    const nextSizes = getSizes(isKid, isWomanProduct, newVersion);
+
+    if (size && !nextSizes.includes(size)) {
+      setSize("");
+    }
+  };
+
   const currentPrice = useMemo(() => {
     let newPrice = Number(product.price) || 0;
 
-    // Incremento por equipación completa
     if (isKid) {
       newPrice += PRICING_ADDONS.KIDS_FULL_KIT;
     } else if (isFullKitAdult && productAllowsFullKit) {
@@ -97,7 +117,6 @@ export default function ProductOptions({
       newPrice += PRICING_ADDONS.PLAYER_VERSION;
     }
 
-    // Parches por separado
     if (leftPatch.id !== "none" && !isPatchesDisabled) {
       newPrice += PRICING_ADDONS.PATCH;
     }
@@ -155,7 +174,6 @@ export default function ProductOptions({
       quantity: 1,
       size,
       age_group: ageGroup,
-      // Si es niño siempre lleva pantalón, si es adulto validamos que lo haya marcado y esté permitido
       is_full_kit: isKid ? true : isFullKitAdult && productAllowsFullKit,
       version: isPlayerDisabled ? "Fan" : version,
       left_patch: isPatchesDisabled
@@ -179,32 +197,34 @@ export default function ProductOptions({
 
       <div className="space-y-8">
         {/* 1. EDAD / FORMATO */}
-        <div>
-          <h3 className="mb-3 flex items-center justify-between text-sm font-bold uppercase tracking-wider text-gray-900">
-            Formato
-          </h3>
-          <div
-            className={`grid gap-3 ${product.has_kid_size ? "grid-cols-2" : "grid-cols-1"}`}
-          >
-            {ageGroupOptions.map((g) => (
-              <button
-                key={g}
-                type="button"
-                onClick={() => handleAgeGroupChange(g)}
-                className={`rounded-xl border py-3 text-sm font-medium transition-colors ${
-                  ageGroup === g
-                    ? "border-black bg-black text-white"
-                    : "border-gray-200 bg-white text-gray-700 hover:border-black"
-                }`}
-              >
-                {g}
-              </button>
-            ))}
+        {!isWomanProduct && (
+          <div>
+            <h3 className="mb-3 flex items-center justify-between text-sm font-bold uppercase tracking-wider text-gray-900">
+              Formato
+            </h3>
+            <div
+              className={`grid gap-3 ${product.has_kid_size ? "grid-cols-2" : "grid-cols-1"}`}
+            >
+              {ageGroupOptions.map((g) => (
+                <button
+                  key={g}
+                  type="button"
+                  onClick={() => handleAgeGroupChange(g)}
+                  className={`rounded-xl border py-3 text-sm font-medium transition-colors ${
+                    ageGroup === g
+                      ? "border-black bg-black text-white"
+                      : "border-gray-200 bg-white text-gray-700 hover:border-black"
+                  }`}
+                >
+                  {g}
+                </button>
+              ))}
+            </div>
           </div>
-        </div>
+        )}
 
-        {/* 2. EQUIPACIÓN COMPLETA (Solo mostramos si es niño o si el producto lo permite) */}
-        {(isKid || productAllowsFullKit) && (
+        {/* 2. EQUIPACIÓN COMPLETA */}
+        {!isWomanProduct && (isKid || productAllowsFullKit) && (
           <div>
             <h3 className="mb-3 flex items-center justify-between text-sm font-bold uppercase tracking-wider text-gray-900">
               ¿Añadir Pantalón?
@@ -271,7 +291,7 @@ export default function ProductOptions({
                   key={v}
                   type="button"
                   disabled={isDisabled}
-                  onClick={() => setVersion(v)}
+                  onClick={() => handleVersionChange(v)}
                   className={`rounded-xl border py-2.5 text-sm font-medium transition-colors ${
                     isDisabled
                       ? "border-gray-200 bg-gray-100 text-gray-400 cursor-not-allowed opacity-60"
@@ -485,7 +505,7 @@ export default function ProductOptions({
               </span>
             </button>
           </h3>
-          <div className="grid grid-cols-5 gap-2">
+          <div className="grid grid-cols-4 sm:grid-cols-5 gap-2">
             {currentSizes.map((s) => (
               <button
                 key={s}
