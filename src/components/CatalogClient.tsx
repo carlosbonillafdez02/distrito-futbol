@@ -124,7 +124,7 @@ export default function CatalogClient({ products }: Props) {
       <div className="mb-10 flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
         <div>
           <p className="mb-2 text-sm font-semibold uppercase tracking-[0.2em] text-gray-400">
-            Descubre FutKits
+            Descubre Distrito Fútbol
           </p>
           <h2 className="text-4xl font-black tracking-tight text-gray-900">
             Catálogo

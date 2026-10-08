@@ -41,7 +41,7 @@ export default function Footer() {
       <div className="mx-auto grid max-w-7xl grid-cols-1 gap-12 px-6 py-16 md:grid-cols-3">
         {/* BRAND */}
         <div>
-          <h2 className="text-2xl font-black tracking-tight">FutKits</h2>
+          <h2 className="text-2xl font-black tracking-tight">Distrito Fútbol</h2>
 
           <p className="mt-4 text-sm leading-relaxed text-gray-500">
             Tu tienda de confianza para equipaciones y camisetas de fútbol.
@@ -83,16 +83,16 @@ export default function Footer() {
           <div className="mt-5 space-y-4 text-sm text-gray-500">
             {/* EMAIL */}
             <a
-              href="mailto:info@futkits.com"
+              href="mailto:info@Distrito Fútbol.com"
               className="flex items-center gap-3 transition hover:text-black"
             >
               <Mail className="h-4 w-4" />
-              info@futkits.com
+              info@Distrito Fútbol.com
             </a>
 
             {/* INSTAGRAM */}
             <a
-              href="https://instagram.com/futkits"
+              href="https://instagram.com/Distrito Fútbol"
               target="_blank"
               rel="noopener noreferrer"
               className="flex items-center gap-3 transition hover:text-black"
@@ -103,7 +103,7 @@ export default function Footer() {
 
             {/* TIKTOK */}
             <a
-              href="https://tiktok.com/@futkits"
+              href="https://tiktok.com/@Distrito Fútbol"
               target="_blank"
               rel="noopener noreferrer"
               className="flex items-center gap-3 transition hover:text-black"
@@ -121,7 +121,7 @@ export default function Footer() {
       <div className="border-t border-gray-200">
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-6 py-6 text-xs text-gray-400 md:flex-row">
           <p>
-            © {new Date().getFullYear()} FutKits. Todos los derechos reservados.
+            © {new Date().getFullYear()} Distrito Fútbol. Todos los derechos reservados.
           </p>
 
           <div className="flex gap-6">

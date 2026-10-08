@@ -17,7 +17,7 @@ export default function PrivacyPage() {
             1. Información que recopilamos
           </h2>
           <p>
-            En FutKits recopilamos la información necesaria para procesar tus
+            En Distrito Fútbol recopilamos la información necesaria para procesar tus
             pedidos y mejorar tu experiencia de compra. Esto incluye tu nombre,
             dirección de envío, correo electrónico y detalles de pago
             (procesados de forma segura a través de nuestra pasarela de pagos).
@@ -43,7 +43,7 @@ export default function PrivacyPage() {
           <h2 className="text-xl font-bold text-black">4. Tus derechos</h2>
           <p>
             Puedes solicitar en cualquier momento el acceso, rectificación o
-            eliminación de tus datos personales escribiendo a info@futkits.com.
+            eliminación de tus datos personales escribiendo a info@distritofutbol.com.
           </p>
         </div>
       </main>

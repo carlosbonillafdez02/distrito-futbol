@@ -2,7 +2,7 @@ export type ProductCategory =
   | "Temporada Actual"
   | "Retro"
   | "Colaboración"
-  | "Edición Especial";
+  | "Concept Kits";
 
 export interface Product {
   id: string;
@@ -19,6 +19,7 @@ export interface Product {
   is_customizable: boolean;
   has_player_version: boolean;
   has_patches: boolean;
-  has_long_sleeve: boolean; // Nuevo atributo
+  has_kid_size: boolean;
+  can_be_full_kit: boolean;
   is_active: boolean;
 }

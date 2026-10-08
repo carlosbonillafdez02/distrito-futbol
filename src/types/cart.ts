@@ -6,10 +6,11 @@ export interface CartItem {
   quantity: number;
   price: number;
   size: string;
-  gender: string; // "Hombre" | "Mujer"
+  age_group: string; // "Adulto" | "Niño"
+  is_full_kit: boolean; // true si incluye pantalón (conjunto)
   version: string; // "Fan" | "Player"
-  sleeve: string; // "Corta" | "Larga"
-  patch: string; // ID o Nombre del parche
+  left_patch: string; // Nombre o ID del parche izquierdo
+  right_patch: string; // Nombre o ID del parche derecho
   custom_name?: string;
   custom_number?: string;
 }

@@ -15,7 +15,7 @@ export default function TermsPage() {
             1. Condiciones de compra
           </h2>
           <p>
-            Al realizar un pedido en FutKits, confirmas que los datos
+            Al realizar un pedido en Distrito Fútbol, confirmas que los datos
             proporcionados son correctos. Nos reservamos el derecho de cancelar
             pedidos en caso de falta de stock o errores en el precio,
             reembolsando siempre el importe íntegro.
@@ -44,13 +44,13 @@ export default function TermsPage() {
           </h2>
           <p>
             Todo el contenido de esta web, incluyendo imágenes, logotipos y
-            textos, es propiedad de FutKits. No está permitido su uso sin
+            textos, es propiedad de Distrito Fútbol. No está permitido su uso sin
             autorización previa.
           </p>
 
           <p className="mt-8">
             Para cualquier duda sobre estos términos, contáctanos en
-            info@futkits.com.
+            info@distritofutbol.com.
           </p>
         </div>
       </main>

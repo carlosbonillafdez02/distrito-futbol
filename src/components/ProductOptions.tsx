@@ -15,7 +15,7 @@ import SizeGuideModal from "@/components/SizeGuideModal";
 
 type Props = {
   product: Product;
-  onAddToCart: (item: Omit<CartItem, "id">) => void;
+  onAddToCart: (item: CartItem) => void;
   onPriceChange: (price: number) => void;
 };
 
@@ -24,64 +24,84 @@ export default function ProductOptions({
   onAddToCart,
   onPriceChange,
 }: Props) {
-  const [gender, setGender] = useState<"Hombre" | "Mujer" | "Niño">("Hombre");
+  // 1. Estados
+  const [ageGroup, setAgeGroup] = useState<"Adulto" | "Niño">("Adulto");
+  const [isFullKitAdult, setIsFullKitAdult] = useState(false);
   const [version, setVersion] = useState<"Fan" | "Player">("Fan");
-  const [sleeve, setSleeve] = useState<"Corta" | "Larga">("Corta");
   const [size, setSize] = useState("");
   const [customName, setCustomName] = useState("");
   const [customNumber, setCustomNumber] = useState("");
 
-  const [selectedPatch, setSelectedPatch] = useState(AVAILABLE_PATCHES[0]);
-  const [isPatchDropdownOpen, setIsPatchDropdownOpen] = useState(false);
+  const [leftPatch, setLeftPatch] = useState(AVAILABLE_PATCHES[0]);
+  const [rightPatch, setRightPatch] = useState(AVAILABLE_PATCHES[0]);
+  const [isLeftPatchOpen, setIsLeftPatchOpen] = useState(false);
+  const [isRightPatchOpen, setIsRightPatchOpen] = useState(false);
 
   const [isSizeGuideOpen, setIsSizeGuideOpen] = useState(false);
 
-  const dropdownRef = useRef<HTMLDivElement>(null);
+  const patchesRef = useRef<HTMLDivElement>(null);
 
-  const currentSizes = gender === "Niño" ? KIDS_SIZES : ADULT_SIZES;
-  const isKid = gender === "Niño";
+  // 2. Lógica derivada
+  const currentSizes = ageGroup === "Niño" ? KIDS_SIZES : ADULT_SIZES;
+  const isKid = ageGroup === "Niño";
 
   // Verificamos si el producto soporta estas opciones
   const productAllowsPlayer = product.has_player_version !== false;
   const productAllowsPatches = product.has_patches !== false;
-  const productAllowsLongSleeve = product.has_long_sleeve !== false;
+  // Añadimos comprobación para el pantalón de adulto (los niños siempre lo llevan)
+  const productAllowsFullKit = product.can_be_full_kit !== false;
+
+  // Opciones de edad basadas en el producto
+  const ageGroupOptions = product.has_kid_size
+    ? (["Adulto", "Niño"] as const)
+    : (["Adulto"] as const);
 
   // Las opciones se deshabilitan si es niño O si el producto no las admite
   const isPlayerDisabled = isKid || !productAllowsPlayer;
   const isPatchesDisabled = isKid || !productAllowsPatches;
 
-  // La manga larga se deshabilita si el producto no la admite
-  const isLongSleeveDisabled = !productAllowsLongSleeve;
-
-  const handleGenderChange = (newGender: "Hombre" | "Mujer" | "Niño") => {
-    setGender(newGender);
-    const newSizes = newGender === "Niño" ? KIDS_SIZES : ADULT_SIZES;
+  // 3. Handlers
+  const handleAgeGroupChange = (newAge: "Adulto" | "Niño") => {
+    setAgeGroup(newAge);
+    const newSizes = newAge === "Niño" ? KIDS_SIZES : ADULT_SIZES;
     if (!newSizes.includes(size)) {
       setSize("");
     }
 
-    // Reseteamos si cambia a niño o si el producto de por sí no lo admite
-    if (newGender === "Niño" || !productAllowsPlayer) {
+    // Reseteamos versiones, parches o kits si cambia de grupo o no se admiten
+    if (newAge === "Niño" || !productAllowsPlayer) {
       setVersion("Fan");
     }
-    if (newGender === "Niño" || !productAllowsPatches) {
-      setSelectedPatch(AVAILABLE_PATCHES[0]);
-      setIsPatchDropdownOpen(false);
+    if (newAge === "Niño" || !productAllowsPatches) {
+      setLeftPatch(AVAILABLE_PATCHES[0]);
+      setRightPatch(AVAILABLE_PATCHES[0]);
+      setIsLeftPatchOpen(false);
+      setIsRightPatchOpen(false);
+    }
+    if (newAge === "Adulto" && !productAllowsFullKit) {
+      setIsFullKitAdult(false);
     }
   };
 
   const currentPrice = useMemo(() => {
     let newPrice = Number(product.price) || 0;
 
-    // Incremento por ser equipación de niño completa
+    // Incremento por equipación completa
     if (isKid) {
       newPrice += PRICING_ADDONS.KIDS_FULL_KIT;
+    } else if (isFullKitAdult && productAllowsFullKit) {
+      newPrice += PRICING_ADDONS.ADULT_FULL_KIT;
     }
 
     if (version === "Player" && !isPlayerDisabled) {
       newPrice += PRICING_ADDONS.PLAYER_VERSION;
     }
-    if (selectedPatch.id !== "none" && !isPatchesDisabled) {
+
+    // Parches por separado
+    if (leftPatch.id !== "none" && !isPatchesDisabled) {
+      newPrice += PRICING_ADDONS.PATCH;
+    }
+    if (rightPatch.id !== "none" && !isPatchesDisabled) {
       newPrice += PRICING_ADDONS.PATCH;
     }
 
@@ -95,7 +115,8 @@ export default function ProductOptions({
     return newPrice;
   }, [
     version,
-    selectedPatch,
+    leftPatch,
+    rightPatch,
     customName,
     customNumber,
     product.price,
@@ -103,6 +124,8 @@ export default function ProductOptions({
     isPlayerDisabled,
     isPatchesDisabled,
     isKid,
+    isFullKitAdult,
+    productAllowsFullKit,
   ]);
 
   useEffect(() => {
@@ -112,10 +135,11 @@ export default function ProductOptions({
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
       if (
-        dropdownRef.current &&
-        !dropdownRef.current.contains(event.target as Node)
+        patchesRef.current &&
+        !patchesRef.current.contains(event.target as Node)
       ) {
-        setIsPatchDropdownOpen(false);
+        setIsLeftPatchOpen(false);
+        setIsRightPatchOpen(false);
       }
     }
     document.addEventListener("mousedown", handleClickOutside);
@@ -126,13 +150,20 @@ export default function ProductOptions({
     if (!size) return;
 
     onAddToCart({
+      id: crypto.randomUUID(),
       product,
       quantity: 1,
       size,
-      gender,
+      age_group: ageGroup,
+      // Si es niño siempre lleva pantalón, si es adulto validamos que lo haya marcado y esté permitido
+      is_full_kit: isKid ? true : isFullKitAdult && productAllowsFullKit,
       version: isPlayerDisabled ? "Fan" : version,
-      sleeve: isLongSleeveDisabled ? "Corta" : sleeve,
-      patch: isPatchesDisabled ? AVAILABLE_PATCHES[0].name : selectedPatch.name,
+      left_patch: isPatchesDisabled
+        ? AVAILABLE_PATCHES[0].name
+        : leftPatch.name,
+      right_patch: isPatchesDisabled
+        ? AVAILABLE_PATCHES[0].name
+        : rightPatch.name,
       custom_name: product.is_customizable ? customName.trim() : "",
       custom_number: product.is_customizable ? customNumber.trim() : "",
       price: currentPrice,
@@ -147,24 +178,21 @@ export default function ProductOptions({
       />
 
       <div className="space-y-8">
-        {/* 1. CORTE */}
+        {/* 1. EDAD / FORMATO */}
         <div>
           <h3 className="mb-3 flex items-center justify-between text-sm font-bold uppercase tracking-wider text-gray-900">
-            Corte
-            {isKid && (
-              <span className="text-xs text-green-600">
-                +{PRICING_ADDONS.KIDS_FULL_KIT}€
-              </span>
-            )}
+            Formato
           </h3>
-          <div className="grid grid-cols-3 gap-3">
-            {(["Hombre", "Mujer", "Niño"] as const).map((g) => (
+          <div
+            className={`grid gap-3 ${product.has_kid_size ? "grid-cols-2" : "grid-cols-1"}`}
+          >
+            {ageGroupOptions.map((g) => (
               <button
                 key={g}
                 type="button"
-                onClick={() => handleGenderChange(g)}
+                onClick={() => handleAgeGroupChange(g)}
                 className={`rounded-xl border py-3 text-sm font-medium transition-colors ${
-                  gender === g
+                  ageGroup === g
                     ? "border-black bg-black text-white"
                     : "border-gray-200 bg-white text-gray-700 hover:border-black"
                 }`}
@@ -173,187 +201,276 @@ export default function ProductOptions({
               </button>
             ))}
           </div>
-
-          {/* Banner de aviso para niños */}
-          {isKid && (
-            <div className="mt-3 flex items-start gap-2 rounded-xl border border-blue-100 bg-blue-50 p-3 text-sm text-blue-800">
-              <Info className="mt-0.5 shrink-0" size={16} />
-              <p>
-                Las tallas de niño vienen como{" "}
-                <strong>equipación completa</strong> (camiseta + pantalón), lo
-                que supone un incremento de {PRICING_ADDONS.KIDS_FULL_KIT}€.
-              </p>
-            </div>
-          )}
         </div>
 
-        {/* 2. VERSIÓN & MANGAS */}
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+        {/* 2. EQUIPACIÓN COMPLETA (Solo mostramos si es niño o si el producto lo permite) */}
+        {(isKid || productAllowsFullKit) && (
           <div>
             <h3 className="mb-3 flex items-center justify-between text-sm font-bold uppercase tracking-wider text-gray-900">
-              Versión
-              {version === "Player" && !isPlayerDisabled && (
+              ¿Añadir Pantalón?
+              {!isKid && isFullKitAdult && (
                 <span className="text-xs text-green-600">
-                  +{PRICING_ADDONS.PLAYER_VERSION}€
+                  +{PRICING_ADDONS.ADULT_FULL_KIT}€
                 </span>
               )}
             </h3>
-            <div className="grid grid-cols-2 gap-2">
-              {(["Fan", "Player"] as const).map((v) => {
-                const isDisabled = v === "Player" && isPlayerDisabled;
-                return (
-                  <button
-                    key={v}
-                    type="button"
-                    disabled={isDisabled}
-                    onClick={() => setVersion(v)}
-                    className={`rounded-xl border py-2.5 text-sm font-medium transition-colors ${
-                      isDisabled
-                        ? "border-gray-200 bg-gray-100 text-gray-400 cursor-not-allowed opacity-60"
-                        : version === v
-                          ? "border-black bg-black text-white"
-                          : "border-gray-200 bg-white text-gray-700 hover:border-black"
-                    }`}
-                  >
-                    {v}
-                  </button>
-                );
-              })}
-            </div>
-            {isPlayerDisabled && (
-              <p className="mt-2 text-xs text-gray-500">
-                {isKid
-                  ? "La versión Player no está disponible para modelo de niño."
-                  : "La versión Player no está disponible para este producto."}
-              </p>
+
+            {isKid ? (
+              <div className="mt-2 flex items-start gap-2 rounded-xl border border-blue-100 bg-blue-50 p-3 text-sm text-blue-800">
+                <Info className="mt-0.5 shrink-0" size={16} />
+                <p>
+                  Las tallas de niño siempre vienen como{" "}
+                  <strong>equipación completa</strong> (camiseta + pantalón), lo
+                  que supone un incremento de {PRICING_ADDONS.KIDS_FULL_KIT}€.
+                </p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setIsFullKitAdult(false)}
+                  className={`rounded-xl border py-2.5 text-sm font-medium transition-colors ${
+                    !isFullKitAdult
+                      ? "border-black bg-black text-white"
+                      : "border-gray-200 bg-white text-gray-700 hover:border-black"
+                  }`}
+                >
+                  Solo Camiseta
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsFullKitAdult(true)}
+                  className={`rounded-xl border py-2.5 text-sm font-medium transition-colors ${
+                    isFullKitAdult
+                      ? "border-black bg-black text-white"
+                      : "border-gray-200 bg-white text-gray-700 hover:border-black"
+                  }`}
+                >
+                  Conjunto Completo
+                </button>
+              </div>
             )}
           </div>
+        )}
 
-          <div>
-            <h3 className="mb-3 text-sm font-bold uppercase tracking-wider text-gray-900">
-              Mangas
-            </h3>
-            <div className="grid grid-cols-2 gap-2">
-              {(["Corta", "Larga"] as const).map((s) => {
-                const isDisabled = s === "Larga" && isLongSleeveDisabled;
-                return (
-                  <button
-                    key={s}
-                    type="button"
-                    disabled={isDisabled}
-                    onClick={() => setSleeve(s)}
-                    className={`rounded-xl border py-2.5 text-sm font-medium transition-colors ${
-                      isDisabled
-                        ? "border-gray-200 bg-gray-100 text-gray-400 cursor-not-allowed opacity-60"
-                        : sleeve === s
-                          ? "border-black bg-black text-white"
-                          : "border-gray-200 bg-white text-gray-700 hover:border-black"
-                    }`}
-                  >
-                    {s}
-                  </button>
-                );
-              })}
-            </div>
-            {isLongSleeveDisabled && (
-              <p className="mt-2 text-xs text-gray-500">
-                Manga larga no disponible.
-              </p>
-            )}
-          </div>
-        </div>
-
-        {/* 3. PARCHES */}
-        <div className="relative" ref={dropdownRef}>
+        {/* 3. VERSIÓN */}
+        <div>
           <h3 className="mb-3 flex items-center justify-between text-sm font-bold uppercase tracking-wider text-gray-900">
-            Parches
-            {selectedPatch.id !== "none" && !isPatchesDisabled && (
+            Versión de Camiseta
+            {version === "Player" && !isPlayerDisabled && (
               <span className="text-xs text-green-600">
-                +{PRICING_ADDONS.PATCH}€
+                +{PRICING_ADDONS.PLAYER_VERSION}€
               </span>
             )}
           </h3>
+          <div className="grid grid-cols-2 gap-2">
+            {(["Fan", "Player"] as const).map((v) => {
+              const isDisabled = v === "Player" && isPlayerDisabled;
+              return (
+                <button
+                  key={v}
+                  type="button"
+                  disabled={isDisabled}
+                  onClick={() => setVersion(v)}
+                  className={`rounded-xl border py-2.5 text-sm font-medium transition-colors ${
+                    isDisabled
+                      ? "border-gray-200 bg-gray-100 text-gray-400 cursor-not-allowed opacity-60"
+                      : version === v
+                        ? "border-black bg-black text-white"
+                        : "border-gray-200 bg-white text-gray-700 hover:border-black"
+                  }`}
+                >
+                  {v}
+                </button>
+              );
+            })}
+          </div>
+          {isPlayerDisabled && (
+            <p className="mt-2 text-xs text-gray-500">
+              {isKid
+                ? "La versión Player no está disponible para modelo de niño."
+                : "La versión Player no está disponible para este producto."}
+            </p>
+          )}
+        </div>
 
-          <button
-            type="button"
-            disabled={isPatchesDisabled}
-            onClick={() => setIsPatchDropdownOpen(!isPatchDropdownOpen)}
-            className={`flex w-full items-center justify-between rounded-xl border px-4 py-3 text-left focus:outline-none transition-colors ${
-              isPatchesDisabled
-                ? "border-gray-200 bg-gray-100 text-gray-400 cursor-not-allowed opacity-60"
-                : "border-gray-300 bg-white text-gray-900 focus:ring-2 focus:ring-black"
-            }`}
-          >
-            <div className="flex items-center gap-3">
-              {selectedPatch.image && (
-                <Image
-                  src={selectedPatch.image}
-                  alt={selectedPatch.name}
-                  width={24}
-                  height={24}
-                  className={`object-contain ${isPatchesDisabled ? "opacity-40" : ""}`}
-                />
+        {/* 4. PARCHES (IZQUIERDA Y DERECHA) */}
+        <div ref={patchesRef} className="space-y-4">
+          <h3 className="mb-3 flex items-center justify-between text-sm font-bold uppercase tracking-wider text-gray-900">
+            Parches
+            {!isPatchesDisabled &&
+              (leftPatch.id !== "none" || rightPatch.id !== "none") && (
+                <span className="text-xs text-green-600">
+                  +
+                  {(leftPatch.id !== "none" ? PRICING_ADDONS.PATCH : 0) +
+                    (rightPatch.id !== "none" ? PRICING_ADDONS.PATCH : 0)}
+                  €
+                </span>
               )}
-              <span
-                className={`text-sm font-medium ${isPatchesDisabled ? "text-gray-400" : "text-gray-900"}`}
-              >
-                {selectedPatch.name}
-              </span>
-            </div>
-            <ChevronDown
-              size={18}
-              className={`text-gray-400 transition-transform ${
-                isPatchDropdownOpen ? "rotate-180" : ""
-              }`}
-            />
-          </button>
+          </h3>
 
-          {isPatchesDisabled ? (
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            {/* Manga Izquierda */}
+            <div className="relative">
+              <label className="mb-1.5 block text-xs font-semibold text-gray-600">
+                MANGA IZQUIERDA
+              </label>
+              <button
+                type="button"
+                disabled={isPatchesDisabled}
+                onClick={() => {
+                  setIsLeftPatchOpen(!isLeftPatchOpen);
+                  setIsRightPatchOpen(false);
+                }}
+                className={`flex w-full items-center justify-between rounded-xl border px-4 py-3 text-left focus:outline-none transition-colors ${
+                  isPatchesDisabled
+                    ? "border-gray-200 bg-gray-100 text-gray-400 cursor-not-allowed opacity-60"
+                    : "border-gray-300 bg-white text-gray-900 focus:ring-2 focus:ring-black"
+                }`}
+              >
+                <div className="flex items-center gap-3">
+                  {leftPatch.image && (
+                    <Image
+                      src={leftPatch.image}
+                      alt={leftPatch.name}
+                      width={20}
+                      height={20}
+                      className={`object-contain ${isPatchesDisabled ? "opacity-40" : ""}`}
+                    />
+                  )}
+                  <span
+                    className={`text-sm font-medium ${isPatchesDisabled ? "text-gray-400" : "text-gray-900"}`}
+                  >
+                    {leftPatch.name}
+                  </span>
+                </div>
+                <ChevronDown
+                  size={18}
+                  className={`text-gray-400 transition-transform ${isLeftPatchOpen ? "rotate-180" : ""}`}
+                />
+              </button>
+
+              {isLeftPatchOpen && !isPatchesDisabled && (
+                <div className="absolute z-10 mt-2 w-full overflow-hidden rounded-xl border border-gray-200 bg-white shadow-lg">
+                  {AVAILABLE_PATCHES.map((p) => (
+                    <button
+                      key={`left-${p.id}`}
+                      type="button"
+                      onClick={() => {
+                        setLeftPatch(p);
+                        setIsLeftPatchOpen(false);
+                      }}
+                      className={`flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-gray-50 ${leftPatch.id === p.id ? "bg-gray-50" : ""}`}
+                    >
+                      {p.image ? (
+                        <Image
+                          src={p.image}
+                          alt={p.name}
+                          width={20}
+                          height={20}
+                          className="object-contain"
+                        />
+                      ) : (
+                        <div className="h-5 w-5 rounded-full bg-gray-100" />
+                      )}
+                      <span className="flex-1 text-sm font-medium text-gray-900">
+                        {p.name}
+                      </span>
+                      {leftPatch.id === p.id && (
+                        <Check size={16} className="text-black" />
+                      )}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Manga Derecha */}
+            <div className="relative">
+              <label className="mb-1.5 block text-xs font-semibold text-gray-600">
+                MANGA DERECHA
+              </label>
+              <button
+                type="button"
+                disabled={isPatchesDisabled}
+                onClick={() => {
+                  setIsRightPatchOpen(!isRightPatchOpen);
+                  setIsLeftPatchOpen(false);
+                }}
+                className={`flex w-full items-center justify-between rounded-xl border px-4 py-3 text-left focus:outline-none transition-colors ${
+                  isPatchesDisabled
+                    ? "border-gray-200 bg-gray-100 text-gray-400 cursor-not-allowed opacity-60"
+                    : "border-gray-300 bg-white text-gray-900 focus:ring-2 focus:ring-black"
+                }`}
+              >
+                <div className="flex items-center gap-3">
+                  {rightPatch.image && (
+                    <Image
+                      src={rightPatch.image}
+                      alt={rightPatch.name}
+                      width={20}
+                      height={20}
+                      className={`object-contain ${isPatchesDisabled ? "opacity-40" : ""}`}
+                    />
+                  )}
+                  <span
+                    className={`text-sm font-medium ${isPatchesDisabled ? "text-gray-400" : "text-gray-900"}`}
+                  >
+                    {rightPatch.name}
+                  </span>
+                </div>
+                <ChevronDown
+                  size={18}
+                  className={`text-gray-400 transition-transform ${isRightPatchOpen ? "rotate-180" : ""}`}
+                />
+              </button>
+
+              {isRightPatchOpen && !isPatchesDisabled && (
+                <div className="absolute z-10 mt-2 w-full overflow-hidden rounded-xl border border-gray-200 bg-white shadow-lg">
+                  {AVAILABLE_PATCHES.map((p) => (
+                    <button
+                      key={`right-${p.id}`}
+                      type="button"
+                      onClick={() => {
+                        setRightPatch(p);
+                        setIsRightPatchOpen(false);
+                      }}
+                      className={`flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-gray-50 ${rightPatch.id === p.id ? "bg-gray-50" : ""}`}
+                    >
+                      {p.image ? (
+                        <Image
+                          src={p.image}
+                          alt={p.name}
+                          width={20}
+                          height={20}
+                          className="object-contain"
+                        />
+                      ) : (
+                        <div className="h-5 w-5 rounded-full bg-gray-100" />
+                      )}
+                      <span className="flex-1 text-sm font-medium text-gray-900">
+                        {p.name}
+                      </span>
+                      {rightPatch.id === p.id && (
+                        <Check size={16} className="text-black" />
+                      )}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+
+          {isPatchesDisabled && (
             <p className="mt-2 text-xs text-gray-500">
               {isKid
                 ? "Los parches no están disponibles para modelo de niño."
                 : "Los parches no están disponibles para este producto."}
             </p>
-          ) : (
-            isPatchDropdownOpen && (
-              <div className="absolute z-10 mt-2 w-full overflow-hidden rounded-xl border border-gray-200 bg-white shadow-lg">
-                {AVAILABLE_PATCHES.map((p) => (
-                  <button
-                    key={p.id}
-                    type="button"
-                    onClick={() => {
-                      setSelectedPatch(p);
-                      setIsPatchDropdownOpen(false);
-                    }}
-                    className={`flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-gray-50 ${
-                      selectedPatch.id === p.id ? "bg-gray-50" : ""
-                    }`}
-                  >
-                    {p.image ? (
-                      <Image
-                        src={p.image}
-                        alt={p.name}
-                        width={24}
-                        height={24}
-                        className="object-contain"
-                      />
-                    ) : (
-                      <div className="h-6 w-6 rounded-full bg-gray-100" />
-                    )}
-                    <span className="flex-1 text-sm font-medium text-gray-900">
-                      {p.name}
-                    </span>
-                    {selectedPatch.id === p.id && (
-                      <Check size={16} className="text-black" />
-                    )}
-                  </button>
-                ))}
-              </div>
-            )
           )}
         </div>
 
-        {/* 4. TALLA */}
+        {/* 5. TALLA */}
         <div>
           <h3 className="mb-3 flex items-center justify-between text-sm font-bold uppercase tracking-wider text-gray-900">
             Talla
@@ -386,7 +503,7 @@ export default function ProductOptions({
           </div>
         </div>
 
-        {/* 5. NOMBRE Y DORSAL */}
+        {/* 6. NOMBRE Y DORSAL */}
         {product.is_customizable && (
           <div className="rounded-2xl border border-gray-200 bg-gray-50 p-5">
             <h3 className="mb-4 flex items-center justify-between text-sm font-bold uppercase tracking-wider text-gray-900">

@@ -26,20 +26,24 @@ export default function ProductClient({ product }: Props) {
 
   const handleAddToCart = (item: Omit<CartItem, "id">) => {
     // Generamos un ID ultra-específico para evitar que se mezclen camisetas distintas
-    const cartItemId = `${product.id}-${item.gender}-${item.size}-${item.version}-${item.sleeve}-${item.patch}-${item.custom_name || ""}-${item.custom_number || ""}`;
+    // Actualizado con los nuevos campos
+    const cartItemId = `${product.id}-${item.age_group}-${item.is_full_kit ? "kit" : "shirt"}-${item.size}-${item.version}-${item.left_patch || "none"}-${item.right_patch || "none"}-${item.custom_name || ""}-${item.custom_number || ""}`;
 
     addToCart({
       id: cartItemId,
       product: item.product,
       quantity: item.quantity,
       size: item.size,
-      gender: item.gender,
       version: item.version,
-      sleeve: item.sleeve,
-      patch: item.patch,
+      // NUEVOS CAMPOS:
+      age_group: item.age_group,
+      is_full_kit: item.is_full_kit,
+      left_patch: item.left_patch,
+      right_patch: item.right_patch,
+      // ------------
       custom_name: item.custom_name || undefined,
       custom_number: item.custom_number || undefined,
-      price: item.price, // Este precio ya vendrá calculado desde ProductOptions
+      price: item.price,
     });
 
     setShowToast(true);

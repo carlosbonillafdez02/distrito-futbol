@@ -53,6 +53,7 @@ export async function guardarPedidoPayPal(
           shipping_address: shipping_address,
           total_amount: totalAmount,
           status: "pagado_paypal",
+          paypal_order_id: details.id, // <-- AQUÍ SE GUARDA EL ID DE PAYPAL
         },
       ])
       .select("id")
@@ -71,10 +72,11 @@ export async function guardarPedidoPayPal(
       product_id: item.product.id,
       product_name: item.product.name,
       size: item.size,
-      gender: item.gender,
+      age_group: item.age_group, // <-- CAMBIADO (antes gender)
+      is_full_kit: item.is_full_kit, // <-- NUEVO
       version: item.version,
-      sleeve: item.sleeve,
-      patch: item.patch,
+      left_patch: item.left_patch, // <-- CAMBIADO (antes patch)
+      right_patch: item.right_patch, // <-- CAMBIADO
       custom_name: item.custom_name || null,
       custom_number: item.custom_number || null,
       quantity: item.quantity,
@@ -108,9 +110,9 @@ export async function guardarPedidoPayPal(
 
         const { data: emailData, error: emailError } = await resend.emails.send(
           {
-            from: "FutKits <onboarding@resend.dev>", // Cambia 'onboarding@resend.dev' cuando tengas dominio propio validado
+            from: "Distrito Fútbol <onboarding@resend.dev>", // Cambia 'onboarding@resend.dev' cuando tengas dominio propio validado
             to: sendTo,
-            subject: `Confirmación de tu pedido #${orderId} - FutKits`,
+            subject: `Confirmación de tu pedido de Distrito Fútbol`,
             react: OrderConfirmationEmail({
               customerName: customer_name,
               orderId: orderId.toString(),

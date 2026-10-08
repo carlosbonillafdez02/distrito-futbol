@@ -129,15 +129,26 @@ export default function CartPage() {
                       </button>
                     </div>
 
-                    {/* AQUÍ SE HAN AÑADIDO TODOS LOS ATRIBUTOS FALTANTES */}
+                    {/* AQUÍ ESTÁN LOS ATRIBUTOS ACTUALIZADOS */}
                     <div className="mt-4 flex flex-wrap gap-2">
                       <span className="rounded-full border border-gray-200 bg-gray-50 px-3 py-1 text-sm text-gray-600">
                         Talla: {item.size}
                       </span>
 
-                      {item.gender && (
+                      {/* NUEVO: age_group en lugar de gender */}
+                      {item.age_group && (
                         <span className="rounded-full border border-gray-200 bg-gray-50 px-3 py-1 text-sm text-gray-600">
-                          Corte: {item.gender}
+                          Corte: {item.age_group}
+                        </span>
+                      )}
+
+                      {/* NUEVO: Mostrar si es kit completo o solo camiseta */}
+                      {item.is_full_kit !== undefined && (
+                        <span className="rounded-full border border-gray-200 bg-gray-50 px-3 py-1 text-sm text-gray-600">
+                          Tipo:{" "}
+                          {item.is_full_kit
+                            ? "Conjunto completo"
+                            : "Solo camiseta"}
                         </span>
                       )}
 
@@ -147,17 +158,23 @@ export default function CartPage() {
                         </span>
                       )}
 
-                      {item.sleeve && (
-                        <span className="rounded-full border border-gray-200 bg-gray-50 px-3 py-1 text-sm text-gray-600">
-                          Manga: {item.sleeve}
-                        </span>
-                      )}
+                      {/* NUEVO: left_patch */}
+                      {item.left_patch &&
+                        item.left_patch !== "Sin parches" &&
+                        item.left_patch !== "Sin parche" && (
+                          <span className="rounded-full border border-gray-200 bg-gray-50 px-3 py-1 text-sm text-gray-600">
+                            Parche Izq: {item.left_patch}
+                          </span>
+                        )}
 
-                      {item.patch && item.patch !== "Sin parches" && (
-                        <span className="rounded-full border border-gray-200 bg-gray-50 px-3 py-1 text-sm text-gray-600">
-                          Parche: {item.patch}
-                        </span>
-                      )}
+                      {/* NUEVO: right_patch */}
+                      {item.right_patch &&
+                        item.right_patch !== "Sin parches" &&
+                        item.right_patch !== "Sin parche" && (
+                          <span className="rounded-full border border-gray-200 bg-gray-50 px-3 py-1 text-sm text-gray-600">
+                            Parche Der: {item.right_patch}
+                          </span>
+                        )}
 
                       {item.custom_name && (
                         <span className="rounded-full border border-gray-200 bg-gray-50 px-3 py-1 text-sm text-gray-600">

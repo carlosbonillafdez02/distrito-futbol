@@ -14,7 +14,7 @@ export default function Navbar() {
           href="/"
           className="text-2xl font-black tracking-widest text-black"
         >
-          FutKits
+          Distrito Fútbol
         </Link>
 
         <div className="flex items-center gap-6 text-sm font-semibold uppercase tracking-wide text-gray-700">

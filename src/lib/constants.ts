@@ -4,6 +4,7 @@ export const PRICING_ADDONS = {
   PLAYER_VERSION: 10, // Incremento por versión jugador (más ajustada/transpirable)
   PATCH: 5, // Incremento por CADA parche (o por pack, como decidas)
   KIDS_FULL_KIT: 5, // Incremento por equipación completa de niño (pantalón incluido)
+  ADULT_FULL_KIT: 15, // Incremento por pedir pantalón en tallas de adulto
 };
 
 export const ADULT_SIZES = ["S", "M", "L", "XL", "XXL"];
