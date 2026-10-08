@@ -90,7 +90,7 @@ export default function Footer() {
               className="flex items-center gap-3 transition hover:text-brand-navy"
             >
               <Mail className="h-4 w-4" />
-              contacto@distritofutbol.com
+              Email
             </a>
 
             {/* INSTAGRAM */}

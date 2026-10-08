@@ -15,30 +15,59 @@ export const SIZES_BY_TYPE = {
   kids: ["16", "18", "20", "22", "24", "26", "28"], // Sección 4: Niños[cite: 1]
 };
 
-// Lista de parches de prueba
+// Lista de parches disponibles
 export const AVAILABLE_PATCHES = [
   {
     id: "none",
     name: "Sin parches",
     image: null,
   },
+  // --- LIGAS NACIONALES ---
   {
     id: "laliga",
     name: "LaLiga EA Sports",
-    image:
-      "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0f/LaLiga_logo_2023.svg/1024px-LaLiga_logo_2023.svg.png",
-  },
-  {
-    id: "ucl",
-    name: "Champions League",
-    image:
-      "https://upload.wikimedia.org/wikipedia/en/thumb/b/bf/UEFA_Champions_League_logo_2.svg/1200px-UEFA_Champions_League_logo_2.svg.png",
+    image: "/img/patches/laliga.jpg",
   },
   {
     id: "prem",
     name: "Premier League",
-    image:
-      "https://upload.wikimedia.org/wikipedia/en/thumb/f/f2/Premier_League_Logo.svg/1200px-Premier_League_Logo.svg.png",
+    image: "/img/patches/premier-league.webp",
+  },
+  {
+    id: "serie-a",
+    name: "Serie A Enilive",
+    image: "/img/patches/serie-a.jpg",
+  },
+  {
+    id: "bundesliga",
+    name: "Bundesliga",
+    image: "/img/patches/bundesliga.jpg",
+  },
+  {
+    id: "ligue-1",
+    name: "Ligue 1 McDonald's",
+    image: "/img/patches/ligue-1.jpg",
+  },
+  // --- COMPETICIONES EUROPEAS (UEFA) ---
+  {
+    id: "ucl-starball",
+    name: "Champions League (Starball)",
+    image: "/img/patches/ucl-starball.webp",
+  },
+  {
+    id: "uel",
+    name: "Europa League",
+    image: "/img/patches/europa-league.jpg",
+  },
+  {
+    id: "uecl",
+    name: "Conference League",
+    image: "/img/patches/conference-league.jpg",
+  },
+  {
+    id: "fifa-world-cup",
+    name: "Mundial 2026",
+    image: "/img/patches/world-cup26.webp",
   },
 ];
 
