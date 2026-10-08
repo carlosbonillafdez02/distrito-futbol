@@ -6,6 +6,7 @@ import Footer from "@/components/Footer";
 import { Camera, Mail, Music2 } from "lucide-react";
 import { useCart } from "@/context/CartContext";
 import { useEffect, useRef } from "react";
+import { EMAIL_URL, INSTAGRAM_URL, TIKTOK_URL } from "@/lib/constants";
 
 export default function SuccessPage() {
   const { clearCart } = useCart();
@@ -71,7 +72,7 @@ export default function SuccessPage() {
           <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:justify-center">
             {/* EMAIL */}
             <a
-              href="mailto:info@distritofutbol.com"
+              href={EMAIL_URL}
               className="flex items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-5 py-3 text-sm font-semibold text-brand-navy transition hover:border-brand-gold hover:text-brand-gold-dark"
             >
               <Mail size={18} />
@@ -80,7 +81,7 @@ export default function SuccessPage() {
 
             {/* INSTAGRAM */}
             <a
-              href="https://instagram.com/distrito_futbol"
+              href={INSTAGRAM_URL}
               target="_blank"
               rel="noopener noreferrer"
               className="flex items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-5 py-3 text-sm font-semibold text-brand-navy transition hover:border-brand-gold hover:text-brand-gold-dark"
@@ -91,7 +92,7 @@ export default function SuccessPage() {
 
             {/* TIKTOK */}
             <a
-              href="https://tiktok.com/@distrito_futbol"
+              href={TIKTOK_URL}
               target="_blank"
               rel="noopener noreferrer"
               className="flex items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-5 py-3 text-sm font-semibold text-brand-navy transition hover:border-brand-gold hover:text-brand-gold-dark"

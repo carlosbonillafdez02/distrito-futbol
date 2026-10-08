@@ -5,6 +5,7 @@ import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import ProductCard from "@/components/ProductCard";
 import { Product } from "@/types/product";
 import { Search, X, Filter, MessageCircle, Mail } from "lucide-react";
+import { EMAIL_URL, INSTAGRAM_URL, TIKTOK_URL } from "@/lib/constants";
 
 type Props = {
   products: Product[];
@@ -380,7 +381,7 @@ export default function CatalogClient({ products }: Props) {
               {/* Botones de contacto */}
               <div className="flex flex-wrap justify-center items-center gap-3">
                 <a
-                  href="https://instagram.com/distrito_futbol"
+                  href={INSTAGRAM_URL}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="rounded-full bg-brand-navy px-5 py-2.5 text-xs sm:text-sm font-semibold text-white transition-all hover:bg-brand-navy-light hover:scale-105"
@@ -388,7 +389,7 @@ export default function CatalogClient({ products }: Props) {
                   Instagram
                 </a>
                 <a
-                  href="https://tiktok.com/@distrito_futbol"
+                  href={TIKTOK_URL}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="rounded-full bg-brand-navy px-5 py-2.5 text-xs sm:text-sm font-semibold text-white transition-all hover:bg-brand-navy-light hover:scale-105"
@@ -396,7 +397,7 @@ export default function CatalogClient({ products }: Props) {
                   TikTok
                 </a>
                 <a
-                  href="mailto:contacto@distritofutbol.com"
+                  href={EMAIL_URL}
                   className="rounded-full bg-brand-navy px-5 py-2.5 text-xs sm:text-sm font-semibold text-white transition-all hover:bg-brand-navy-light hover:scale-105 flex items-center gap-1.5"
                 >
                   <Mail size={14} /> Correo

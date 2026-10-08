@@ -41,3 +41,9 @@ export const AVAILABLE_PATCHES = [
       "https://upload.wikimedia.org/wikipedia/en/thumb/f/f2/Premier_League_Logo.svg/1200px-Premier_League_Logo.svg.png",
   },
 ];
+
+// REDES SOCIALES
+
+export const INSTAGRAM_URL = "https://instagram.com/distritofutbol_es";
+export const TIKTOK_URL = "https://www.tiktok.com/@distritofutbol_es";
+export const EMAIL_URL = "mailto:distritofutbol12@gmail.com";

@@ -23,7 +23,7 @@ export default function TermsPage() {
 
           <h2 className="text-xl font-bold text-brand-navy">2. Envíos</h2>
           <p>
-            Ofrecemos un envío estándar con un tiempo de entrega estimado de dos
+            Ofrecemos un envío estándar con un tiempo de entrega estimado de tres
             semanas. Los plazos pueden variar ligeramente en épocas de alta
             demanda o por cuestiones logísticas de las agencias de transporte.
           </p>

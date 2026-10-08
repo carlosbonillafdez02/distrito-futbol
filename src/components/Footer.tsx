@@ -7,6 +7,7 @@ import {
   Camera,
   Music2,
 } from "lucide-react";
+import { EMAIL_URL, INSTAGRAM_URL, TIKTOK_URL } from "@/lib/constants";
 
 export default function Footer() {
   return (
@@ -19,7 +20,7 @@ export default function Footer() {
           <div className="flex items-center gap-3 text-gray-700">
             <Truck className="h-5 w-5 text-brand-navy" />
             <span className="text-sm font-medium">
-              Envío estándar en 2 semanas
+              Envío estándar en 3 semanas
             </span>{" "}
           </div>
 
@@ -85,7 +86,7 @@ export default function Footer() {
           <div className="mt-5 space-y-4 text-sm text-gray-500">
             {/* EMAIL */}
             <a
-              href="mailto:contacto@distritofutbol.com"
+              href={EMAIL_URL}
               className="flex items-center gap-3 transition hover:text-brand-navy"
             >
               <Mail className="h-4 w-4" />
@@ -94,7 +95,7 @@ export default function Footer() {
 
             {/* INSTAGRAM */}
             <a
-              href="https://instagram.com/distrito_futbol"
+              href={INSTAGRAM_URL}
               target="_blank"
               rel="noopener noreferrer"
               className="flex items-center gap-3 transition hover:text-brand-navy"
@@ -105,7 +106,7 @@ export default function Footer() {
 
             {/* TIKTOK */}
             <a
-              href="https://tiktok.com/@distrito_futbol"
+              href={TIKTOK_URL}
               target="_blank"
               rel="noopener noreferrer"
               className="flex items-center gap-3 transition hover:text-brand-navy"
