@@ -22,6 +22,9 @@ export default function CatalogClient({ products }: Props) {
   const currentTeam = searchParams.get("team") || "";
   const currentCategory = searchParams.get("category") || "";
 
+  // Nuevo: Filtro de Versión (Fan o Player)
+  const currentVersion = searchParams.get("version") || "";
+
   // Soporte para gender y compatibilidad con isWomen
   const rawGender = searchParams.get("gender") || "";
   const legacyIsWomen = searchParams.get("isWomen") === "true";
@@ -119,15 +122,26 @@ export default function CatalogClient({ products }: Props) {
       const matchCategory =
         currentCategory === "" || p.category === currentCategory;
 
-      // Filtro por Corte / Sección: Hombre, Mujer o Niño
+      // Filtro por Corte / Sección (Ahora usando el nuevo campo "audience" de tu BD)
+      // Adaptamos la lógica para que los valores de URL (man, woman, kid)
+      // coincidan con los valores en base de datos ("Adulto", "Mujer", "Niño")
       const matchGender =
         currentGender === "" ||
-        (currentGender === "man" && !p.is_women) ||
-        (currentGender === "woman" && p.is_women === true) ||
-        (currentGender === "kid" && p.has_kid_size === true);
+        (currentGender === "man" && p.audience === "Adulto") ||
+        (currentGender === "woman" && p.audience === "Mujer") ||
+        (currentGender === "kid" && p.audience === "Niño");
+
+      // NUEVO: Filtro por versión (Fan vs Player)
+      const matchVersion =
+        currentVersion === "" || p.version === currentVersion;
 
       return (
-        matchSearch && matchLeague && matchTeam && matchCategory && matchGender
+        matchSearch &&
+        matchLeague &&
+        matchTeam &&
+        matchCategory &&
+        matchGender &&
+        matchVersion
       );
     });
   }, [
@@ -137,6 +151,7 @@ export default function CatalogClient({ products }: Props) {
     currentTeam,
     currentCategory,
     currentGender,
+    currentVersion,
   ]);
 
   const hasActiveFilters =
@@ -144,7 +159,8 @@ export default function CatalogClient({ products }: Props) {
     currentLeague ||
     currentTeam ||
     currentCategory ||
-    currentGender;
+    currentGender ||
+    currentVersion;
 
   return (
     <section
@@ -227,7 +243,7 @@ export default function CatalogClient({ products }: Props) {
             {/* 2. FILTRO DE CORTE / SECCIÓN (HOMBRE, MUJER, NIÑO) */}
             <div>
               <h3 className="mb-3 border-b border-gray-200 pb-2 text-sm font-extrabold uppercase tracking-widest text-brand-navy">
-                Corte / Sección
+                Sección
               </h3>
               <div className="flex flex-wrap gap-2">
                 <button
@@ -272,7 +288,46 @@ export default function CatalogClient({ products }: Props) {
               </div>
             </div>
 
-            {/* 3. FILTRO DE COMPETICIONES */}
+            {/* NUEVO: 3. FILTRO DE VERSIÓN (FAN O PLAYER) */}
+            <div>
+              <h3 className="mb-3 border-b border-gray-200 pb-2 text-sm font-extrabold uppercase tracking-widest text-brand-navy">
+                Versión
+              </h3>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  onClick={() =>
+                    updateFilter(
+                      "version",
+                      currentVersion === "Fan" ? "" : "Fan",
+                    )
+                  }
+                  className={`rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-all ${
+                    currentVersion === "Fan"
+                      ? "bg-brand-navy text-white border-brand-navy shadow-sm"
+                      : "bg-gray-50 text-gray-700 border-gray-200 hover:border-brand-navy"
+                  }`}
+                >
+                  Fan
+                </button>
+                <button
+                  onClick={() =>
+                    updateFilter(
+                      "version",
+                      currentVersion === "Player" ? "" : "Player",
+                    )
+                  }
+                  className={`rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-all ${
+                    currentVersion === "Player"
+                      ? "bg-brand-navy text-white border-brand-navy shadow-sm"
+                      : "bg-gray-50 text-gray-700 border-gray-200 hover:border-brand-navy"
+                  }`}
+                >
+                  Player
+                </button>
+              </div>
+            </div>
+
+            {/* 4. FILTRO DE COMPETICIONES */}
             {availableLeagues.length > 0 && (
               <div>
                 <h3 className="mb-4 border-b border-gray-200 pb-2 text-sm font-extrabold uppercase tracking-widest text-brand-navy">
@@ -306,7 +361,7 @@ export default function CatalogClient({ products }: Props) {
               </div>
             )}
 
-            {/* 4. FILTRO DE EQUIPOS */}
+            {/* 5. FILTRO DE EQUIPOS */}
             {availableTeams.length > 0 && (
               <div>
                 <h3 className="mb-4 border-b border-gray-200 pb-2 text-sm font-extrabold uppercase tracking-widest text-brand-navy">

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import {
   Mail,
   Truck,
@@ -41,10 +42,22 @@ export default function Footer() {
       {/* ========================= */}
       <div className="mx-auto grid max-w-7xl grid-cols-1 gap-12 px-6 py-16 md:grid-cols-3">
         {/* BRAND */}
-        <div>
-          <h2 className="text-2xl font-black tracking-tight text-brand-navy">
-            Distrito Fútbol
-          </h2>
+        <div className="flex flex-col">
+          <Link
+            href="/"
+            className="flex w-fit items-center gap-3 transition-opacity hover:opacity-80"
+          >
+            <Image
+              src="/img/logo/distrito-futbol-logo.png"
+              alt="Logo Distrito Fútbol"
+              width={48}
+              height={48}
+              className="h-10 w-10 object-contain sm:h-12 sm:w-12"
+            />
+            <h2 className="text-2xl font-black tracking-tight text-brand-navy">
+              Distrito Fútbol
+            </h2>
+          </Link>
 
           <p className="mt-4 text-sm leading-relaxed text-gray-500">
             Tu tienda de confianza para equipaciones y camisetas de fútbol.

@@ -4,13 +4,17 @@ import { useState, useEffect, useRef, useMemo } from "react";
 import Image from "next/image";
 import { Product } from "@/types/product";
 import { CartItem } from "@/types/cart";
-import {
-  PRICING_ADDONS,
-  AVAILABLE_PATCHES,
-  SIZES_BY_TYPE,
-} from "@/lib/constants";
+import { PRICING_ADDONS, AVAILABLE_PATCHES } from "@/lib/constants";
 import { ChevronDown, Check, Ruler, Info } from "lucide-react";
 import SizeGuideModal from "@/components/SizeGuideModal";
+
+// 💡 HELPER: Función para calcular el sobrecoste de tallas grandes
+const getSizeExtraPrice = (sizeName: string) => {
+  if (sizeName === "XXL") return 1;
+  if (sizeName === "3XL") return 2;
+  if (sizeName === "4XL") return 3;
+  return 0;
+};
 
 type Props = {
   product: Product;
@@ -24,9 +28,7 @@ export default function ProductOptions({
   onPriceChange,
 }: Props) {
   // 1. Estados
-  const [ageGroup, setAgeGroup] = useState<"Adulto" | "Niño">("Adulto");
-  const [isFullKitAdult, setIsFullKitAdult] = useState(false);
-  const [version, setVersion] = useState<"Fan" | "Player">("Fan");
+  const [wantsFullKit, setWantsFullKit] = useState(false);
   const [size, setSize] = useState("");
   const [customName, setCustomName] = useState("");
   const [customNumber, setCustomNumber] = useState("");
@@ -37,84 +39,30 @@ export default function ProductOptions({
   const [isRightPatchOpen, setIsRightPatchOpen] = useState(false);
 
   const [isSizeGuideOpen, setIsSizeGuideOpen] = useState(false);
-
   const patchesRef = useRef<HTMLDivElement>(null);
 
-  // 2. Lógica derivada y Tallas centralizadas
-  const isKid = ageGroup === "Niño";
-  const isWomanProduct = Boolean(product.is_women);
+  // 2. Lógica derivada súper simplificada
+  const isKid = product.audience === "Niño";
+  const isWomanProduct = product.audience === "Mujer";
 
-  // Función helper para obtener las tallas según la configuración
-  const getSizes = (kid: boolean, woman: boolean, ver: "Fan" | "Player") => {
-    if (kid) return SIZES_BY_TYPE.kids;
-    if (woman) return SIZES_BY_TYPE.women;
-    if (ver === "Player") return SIZES_BY_TYPE.player;
-    return SIZES_BY_TYPE.fan;
-  };
+  // Las tallas vienen directas de la base de datos
+  const currentSizes = product.sizes || [];
 
-  // Tallas actuales basadas en el estado
-  const currentSizes = getSizes(isKid, isWomanProduct, version);
-
-  // Verificamos si el producto soporta estas opciones directamente desde la BD
-  const productAllowsPlayer = product.has_player_version !== false;
   const productAllowsPatches = product.has_patches !== false;
   const productAllowsFullKit = product.can_be_full_kit !== false;
+  const isPatchesDisabled = !productAllowsPatches;
 
-  // Opciones de edad basadas en el producto
-  const ageGroupOptions = product.has_kid_size
-    ? (["Adulto", "Niño"] as const)
-    : (["Adulto"] as const);
-
-  // Las opciones se deshabilitan únicamente si es niño o si los datos de la BD no las admiten
-  const isPlayerDisabled = isKid || !productAllowsPlayer;
-  const isPatchesDisabled = isKid || !productAllowsPatches;
-
-  // 3. Handlers
-  const handleAgeGroupChange = (newAge: "Adulto" | "Niño") => {
-    setAgeGroup(newAge);
-
-    const newIsKid = newAge === "Niño";
-    const newVersion = newIsKid || !productAllowsPlayer ? "Fan" : version;
-    const nextSizes = getSizes(newIsKid, isWomanProduct, newVersion);
-
-    if (size && !nextSizes.includes(size)) {
-      setSize("");
-    }
-
-    if (newIsKid || !productAllowsPlayer) {
-      setVersion("Fan");
-    }
-    if (newIsKid || !productAllowsPatches) {
-      setLeftPatch(AVAILABLE_PATCHES[0]);
-      setRightPatch(AVAILABLE_PATCHES[0]);
-      setIsLeftPatchOpen(false);
-      setIsRightPatchOpen(false);
-    }
-    if (newAge === "Adulto" && !productAllowsFullKit) {
-      setIsFullKitAdult(false);
-    }
-  };
-
-  const handleVersionChange = (newVersion: "Fan" | "Player") => {
-    setVersion(newVersion);
-    const nextSizes = getSizes(isKid, isWomanProduct, newVersion);
-
-    if (size && !nextSizes.includes(size)) {
-      setSize("");
-    }
-  };
-
+  // 3. Handlers & Efectos
   const currentPrice = useMemo(() => {
+    // El precio base ya incluye si es Fan, Player o Niño
     let newPrice = Number(product.price) || 0;
 
-    if (isKid) {
-      newPrice += PRICING_ADDONS.KIDS_FULL_KIT;
-    } else if (isFullKitAdult && productAllowsFullKit) {
-      newPrice += PRICING_ADDONS.ADULT_FULL_KIT;
-    }
+    // 💰 Añadimos el sobrecoste por talla extra grande (XXL, 3XL, 4XL...)
+    newPrice += getSizeExtraPrice(size);
 
-    if (version === "Player" && !isPlayerDisabled) {
-      newPrice += PRICING_ADDONS.PLAYER_VERSION;
+    // Solo añadimos el suplemento de kit completo si es adulto y lo quiere
+    if (!isKid && wantsFullKit && productAllowsFullKit) {
+      newPrice += PRICING_ADDONS.ADULT_FULL_KIT;
     }
 
     if (leftPatch.id !== "none" && !isPatchesDisabled) {
@@ -133,18 +81,17 @@ export default function ProductOptions({
 
     return newPrice;
   }, [
-    version,
+    product.price,
+    product.is_customizable,
+    isPatchesDisabled,
+    isKid,
+    wantsFullKit,
+    productAllowsFullKit,
     leftPatch,
     rightPatch,
     customName,
     customNumber,
-    product.price,
-    product.is_customizable,
-    isPlayerDisabled,
-    isPatchesDisabled,
-    isKid,
-    isFullKitAdult,
-    productAllowsFullKit,
+    size, // <-- Importante: añadimos 'size' a las dependencias para que el precio se recalcule al cambiar de talla
   ]);
 
   useEffect(() => {
@@ -173,9 +120,9 @@ export default function ProductOptions({
       product,
       quantity: 1,
       size,
-      age_group: ageGroup,
-      is_full_kit: isKid ? true : isFullKitAdult && productAllowsFullKit,
-      version: isPlayerDisabled ? "Fan" : version,
+      audience: product.audience,
+      version: product.version,
+      is_full_kit: isKid ? true : wantsFullKit && productAllowsFullKit,
       left_patch: isPatchesDisabled
         ? AVAILABLE_PATCHES[0].name
         : leftPatch.name,
@@ -196,39 +143,12 @@ export default function ProductOptions({
       />
 
       <div className="space-y-8">
-        {/* 1. EDAD / FORMATO */}
-        {!isWomanProduct && (
-          <div>
-            <h3 className="mb-3 flex items-center justify-between text-sm font-bold uppercase tracking-wider text-foreground">
-              Formato
-            </h3>
-            <div
-              className={`grid gap-3 ${product.has_kid_size ? "grid-cols-2" : "grid-cols-1"}`}
-            >
-              {ageGroupOptions.map((g) => (
-                <button
-                  key={g}
-                  type="button"
-                  onClick={() => handleAgeGroupChange(g)}
-                  className={`rounded-xl border py-3 text-sm font-medium transition-colors ${
-                    ageGroup === g
-                      ? "border-primary bg-primary text-primary-foreground"
-                      : "border-border bg-card text-foreground hover:border-primary"
-                  }`}
-                >
-                  {g}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* 2. EQUIPACIÓN COMPLETA */}
+        {/* 1. EQUIPACIÓN COMPLETA */}
         {!isWomanProduct && (isKid || productAllowsFullKit) && (
           <div>
             <h3 className="mb-3 flex items-center justify-between text-sm font-bold uppercase tracking-wider text-foreground">
               ¿Añadir Pantalón?
-              {!isKid && isFullKitAdult && (
+              {!isKid && wantsFullKit && (
                 <span className="text-xs text-emerald-600">
                   +{PRICING_ADDONS.ADULT_FULL_KIT}€
                 </span>
@@ -240,17 +160,17 @@ export default function ProductOptions({
                 <Info className="mt-0.5 shrink-0" size={16} />
                 <p>
                   Las tallas de niño siempre vienen como{" "}
-                  <strong>equipación completa</strong> (camiseta + pantalón), lo
-                  que supone un incremento de {PRICING_ADDONS.KIDS_FULL_KIT}€.
+                  <strong>equipación completa</strong> (camiseta + pantalón) por
+                  defecto.
                 </p>
               </div>
             ) : (
               <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
-                  onClick={() => setIsFullKitAdult(false)}
+                  onClick={() => setWantsFullKit(false)}
                   className={`rounded-xl border py-2.5 text-sm font-medium transition-colors ${
-                    !isFullKitAdult
+                    !wantsFullKit
                       ? "border-primary bg-primary text-primary-foreground"
                       : "border-border bg-card text-foreground hover:border-primary"
                   }`}
@@ -259,9 +179,9 @@ export default function ProductOptions({
                 </button>
                 <button
                   type="button"
-                  onClick={() => setIsFullKitAdult(true)}
+                  onClick={() => setWantsFullKit(true)}
                   className={`rounded-xl border py-2.5 text-sm font-medium transition-colors ${
-                    isFullKitAdult
+                    wantsFullKit
                       ? "border-primary bg-primary text-primary-foreground"
                       : "border-border bg-card text-foreground hover:border-primary"
                   }`}
@@ -273,48 +193,7 @@ export default function ProductOptions({
           </div>
         )}
 
-        {/* 3. VERSIÓN */}
-        <div>
-          <h3 className="mb-3 flex items-center justify-between text-sm font-bold uppercase tracking-wider text-foreground">
-            Versión de Camiseta
-            {version === "Player" && !isPlayerDisabled && (
-              <span className="text-xs text-emerald-600">
-                +{PRICING_ADDONS.PLAYER_VERSION}€
-              </span>
-            )}
-          </h3>
-          <div className="grid grid-cols-2 gap-2">
-            {(["Fan", "Player"] as const).map((v) => {
-              const isDisabled = v === "Player" && isPlayerDisabled;
-              return (
-                <button
-                  key={v}
-                  type="button"
-                  disabled={isDisabled}
-                  onClick={() => handleVersionChange(v)}
-                  className={`rounded-xl border py-2.5 text-sm font-medium transition-colors ${
-                    isDisabled
-                      ? "border-border bg-muted text-muted-foreground cursor-not-allowed opacity-60"
-                      : version === v
-                        ? "border-primary bg-primary text-primary-foreground"
-                        : "border-border bg-card text-foreground hover:border-primary"
-                  }`}
-                >
-                  {v}
-                </button>
-              );
-            })}
-          </div>
-          {isPlayerDisabled && (
-            <p className="mt-2 text-xs text-muted-foreground">
-              {isKid
-                ? "La versión Player no está disponible para modelo de niño."
-                : "La versión Player no está disponible para este producto."}
-            </p>
-          )}
-        </div>
-
-        {/* 4. PARCHES (IZQUIERDA Y DERECHA) */}
+        {/* 2. PARCHES (IZQUIERDA Y DERECHA) */}
         <div ref={patchesRef} className="space-y-4">
           <h3 className="mb-3 flex items-center justify-between text-sm font-bold uppercase tracking-wider text-foreground">
             Parches
@@ -483,14 +362,12 @@ export default function ProductOptions({
 
           {isPatchesDisabled && (
             <p className="mt-2 text-xs text-muted-foreground">
-              {isKid
-                ? "Los parches no están disponibles para modelo de niño."
-                : "Los parches no están disponibles para este producto."}
+              Los parches no están disponibles para este producto.
             </p>
           )}
         </div>
 
-        {/* 5. TALLA */}
+        {/* 3. TALLA */}
         <div>
           <h3 className="mb-3 flex items-center justify-between text-sm font-bold uppercase tracking-wider text-foreground">
             Talla
@@ -506,24 +383,37 @@ export default function ProductOptions({
             </button>
           </h3>
           <div className="grid grid-cols-4 sm:grid-cols-5 gap-2">
-            {currentSizes.map((s) => (
-              <button
-                key={s}
-                type="button"
-                onClick={() => setSize(s)}
-                className={`rounded-xl border py-3 text-sm font-bold transition-colors ${
-                  size === s
-                    ? "border-primary bg-primary text-primary-foreground"
-                    : "border-border bg-card text-foreground hover:border-primary"
-                }`}
-              >
-                {s}
-              </button>
-            ))}
+            {currentSizes.map((s) => {
+              const extraPrice = getSizeExtraPrice(s);
+              return (
+                <button
+                  key={s}
+                  type="button"
+                  onClick={() => setSize(s)}
+                  className={`flex h-14 flex-col items-center justify-center rounded-xl border text-sm font-bold transition-colors ${
+                    size === s
+                      ? "border-primary bg-primary text-primary-foreground"
+                      : "border-border bg-card text-foreground hover:border-primary"
+                  }`}
+                >
+                  <span>{s}</span>
+                  {/* Etiqueta visual para que el usuario sepa que tiene sobrecoste */}
+                  {extraPrice > 0 && (
+                    <span
+                      className={`text-[10px] font-medium leading-none mt-0.5 ${
+                        size === s ? "opacity-90" : "text-emerald-600"
+                      }`}
+                    >
+                      +{extraPrice}€
+                    </span>
+                  )}
+                </button>
+              );
+            })}
           </div>
         </div>
 
-        {/* 6. NOMBRE Y DORSAL */}
+        {/* 4. NOMBRE Y DORSAL */}
         {product.is_customizable && (
           <div className="rounded-2xl border border-border bg-muted/40 p-5">
             <h3 className="mb-4 flex items-center justify-between text-sm font-bold uppercase tracking-wider text-foreground">

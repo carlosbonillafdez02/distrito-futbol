@@ -4,6 +4,9 @@ export type ProductCategory =
   | "Colaboración"
   | "Concept Kits";
 
+export type ProductVersion = "Fan" | "Player";
+export type ProductAudience = "Adulto" | "Mujer" | "Niño";
+
 export interface Product {
   id: string;
   name: string;
@@ -16,11 +19,16 @@ export interface Product {
   team: string;
   category: ProductCategory;
   tags: string[];
-  is_women: boolean;
+
+  // Nuevos campos
+  version: ProductVersion;
+  audience: ProductAudience;
+
+  // Configuraciones del producto
   is_customizable: boolean;
-  has_player_version: boolean;
   has_patches: boolean;
-  has_kid_size: boolean;
   can_be_full_kit: boolean;
+
   is_active: boolean;
+  created_at?: string;
 }

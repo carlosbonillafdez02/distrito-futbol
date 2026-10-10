@@ -30,7 +30,7 @@ export default function CartPage() {
 
   // Lógica de cálculo de envío
   const FREE_SHIPPING_THRESHOLD = 5;
-  const SHIPPING_COST = 4.99;
+  const SHIPPING_COST = 6.99;
 
   const isFreeShipping = totalItems >= FREE_SHIPPING_THRESHOLD;
   const currentShippingCost = isFreeShipping ? 0 : SHIPPING_COST;
@@ -62,7 +62,7 @@ export default function CartPage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-brand-navy/60 backdrop-blur-sm">
           <div className="flex flex-col items-center gap-4 rounded-3xl bg-white p-8 shadow-2xl">
             <div className="h-12 w-12 animate-spin rounded-full border-4 border-brand-gold/30 border-t-brand-navy"></div>
-            <p className="text-lg font-bold text-brand-navy animate-pulse">
+            <p className="animate-pulse text-lg font-bold text-brand-navy">
               Procesando tu pedido...
             </p>
           </div>
@@ -74,7 +74,7 @@ export default function CartPage() {
           <h1 className="text-4xl font-black tracking-tight text-brand-navy">
             Tu carrito
           </h1>
-          <p className="text-gray-500 font-medium">
+          <p className="font-medium text-gray-500">
             {totalItems} producto{totalItems !== 1 ? "s" : ""} en la cesta
           </p>
         </div>
@@ -108,7 +108,7 @@ export default function CartPage() {
                   key={item.id}
                   className="flex flex-col gap-5 rounded-3xl border border-gray-200 bg-white p-5 shadow-sm transition-all hover:border-gray-300 sm:flex-row"
                 >
-                  <div className="overflow-hidden rounded-2xl border border-gray-100 bg-gray-50 shrink-0">
+                  <div className="shrink-0 overflow-hidden rounded-2xl border border-gray-100 bg-gray-50">
                     {item.product.images && item.product.images.length > 0 ? (
                       <Image
                         src={item.product.images[0]}
@@ -126,7 +126,7 @@ export default function CartPage() {
 
                   <div className="flex flex-1 flex-col">
                     <div className="flex items-start justify-between gap-4">
-                      <h2 className="text-xl font-bold text-brand-navy leading-snug">
+                      <h2 className="text-xl font-bold leading-snug text-brand-navy">
                         {item.product.name}
                       </h2>
                       <button
@@ -143,10 +143,10 @@ export default function CartPage() {
                         Talla: {item.size}
                       </span>
 
-                      {item.age_group && (
+                      {/* Sección / Audience */}
+                      {item.product.audience && (
                         <span className="rounded-full border border-brand-navy/10 bg-brand-navy/5 px-3 py-1 text-xs font-semibold text-brand-navy">
-                          Corte:{" "}
-                          {item.product.is_women ? "Mujer" : item.age_group}
+                          Sección: {item.product.audience}
                         </span>
                       )}
 
@@ -159,9 +159,10 @@ export default function CartPage() {
                         </span>
                       )}
 
-                      {item.version && (
+                      {/* Actualizado a versión directa de producto (con fallback al cart item) */}
+                      {(item.product.version || item.version) && (
                         <span className="rounded-full border border-brand-navy/10 bg-brand-navy/5 px-3 py-1 text-xs font-semibold text-brand-navy">
-                          Versión: {item.version}
+                          Versión: {item.product.version || item.version}
                         </span>
                       )}
 
@@ -249,14 +250,14 @@ export default function CartPage() {
 
               <div className="mt-6 space-y-3.5 text-sm">
                 <div className="flex items-center justify-between">
-                  <p className="text-gray-500 font-medium">Productos</p>
+                  <p className="font-medium text-gray-500">Productos</p>
                   <p className="font-bold text-brand-navy">{totalItems}</p>
                 </div>
                 <div className="flex items-center justify-between">
-                  <p className="text-gray-500 font-medium">Envío</p>
+                  <p className="font-medium text-gray-500">Envío</p>
                   <p className="font-bold text-brand-navy">
                     {isFreeShipping ? (
-                      <span className="text-green-600 font-extrabold">
+                      <span className="font-extrabold text-green-600">
                         Gratis
                       </span>
                     ) : (
@@ -265,7 +266,7 @@ export default function CartPage() {
                   </p>
                 </div>
 
-                <div className="h-px bg-gray-200 my-2" />
+                <div className="my-2 h-px bg-gray-200" />
 
                 <div className="flex items-center justify-between">
                   <p className="text-lg font-bold text-brand-navy">Total</p>
@@ -279,7 +280,7 @@ export default function CartPage() {
               <div className="mt-6">
                 <label
                   htmlFor="order-note"
-                  className="block text-sm font-bold text-brand-navy mb-2"
+                  className="mb-2 block text-sm font-bold text-brand-navy"
                 >
                   📝 Nota o instrucciones{" "}
                   <span className="text-xs font-normal text-gray-400">
@@ -292,12 +293,12 @@ export default function CartPage() {
                   value={note}
                   onChange={(e) => setNote(e.target.value)}
                   placeholder="Escribe aquí cualquier apreciación, detalle para la entrega o indicación especial..."
-                  className="w-full rounded-2xl border border-gray-200 bg-gray-50/50 p-3.5 text-sm text-brand-navy placeholder:text-gray-400 focus:border-brand-gold focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-gold/20 transition-all resize-none"
+                  className="w-full resize-none rounded-2xl border border-gray-200 bg-gray-50/50 p-3.5 text-sm text-brand-navy transition-all placeholder:text-gray-400 focus:border-brand-gold focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-gold/20"
                 />
               </div>
 
               {/* Botón de Pago PayPal */}
-              <div className="mt-6 relative z-0">
+              <div className="relative z-0 mt-6">
                 <PayPalButton
                   amount={finalTotal}
                   onSuccess={handlePaymentSuccess}

@@ -2,7 +2,6 @@
 
 import { useEffect } from "react";
 import { X } from "lucide-react";
-import { PRICING_ADDONS } from "@/lib/constants";
 
 type SizeGuideModalProps = {
   isOpen: boolean;
@@ -297,13 +296,14 @@ export default function SizeGuideModal({
             <div className="mt-4 space-y-2">
               <p className="text-[11px] text-gray-500 bg-gray-50 p-3 rounded-lg">
                 * Las tallas de{" "}
-                <span className="font-semibold text-black">niño</span> incluyen
-                la equipación completa (camiseta y pantalón) y suponen un
-                incremento de {PRICING_ADDONS.KIDS_FULL_KIT}€.
+                <span className="font-semibold text-brand-navy">niño</span>{" "}
+                incluyen siempre la equipación completa (camiseta y pantalón)
+                por defecto.
               </p>
               <p className="text-[11px] text-gray-400 italic">
                 Nota: Medidas tomadas manualmente, margen de error 1-2 cm. El
-                ajuste puede variar según el corte.
+                ajuste puede variar ligeramente según el corte o la versión (Fan
+                / Player).
               </p>
             </div>
           </div>

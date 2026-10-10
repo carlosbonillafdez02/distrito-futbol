@@ -14,7 +14,7 @@ export async function guardarPedidoPayPal(
   details: PayPalOrderDetails,
   cart: CartItem[],
   totalAmount: number,
-  customer_note?: string, // <-- 1. AÑADIDO: Recibimos la nota
+  customer_note?: string,
 ) {
   try {
     const payer = details.payer;
@@ -39,7 +39,6 @@ export async function guardarPedidoPayPal(
         .join(", ");
     }
 
-    // 2. Insertar el pedido en la tabla 'orders' incluyendo la nota
     const { data: orderData, error: orderError } = await supabase
       .from("orders")
       .insert([
@@ -51,7 +50,7 @@ export async function guardarPedidoPayPal(
           total_amount: totalAmount,
           status: "pagado_paypal",
           paypal_order_id: details.id,
-          customer_note: customer_note || null, // <-- 2. AÑADIDO: Guardamos la nota
+          customer_note: customer_note || null,
         },
       ])
       .select("id")
@@ -69,9 +68,9 @@ export async function guardarPedidoPayPal(
       product_id: item.product.id,
       product_name: item.product.name,
       size: item.size,
-      age_group: item.age_group,
+      audience: item.product.audience, // Actualizado al nuevo esquema
       is_full_kit: item.is_full_kit,
-      version: item.version,
+      version: item.product.version, // Actualizado al nuevo esquema
       left_patch: item.left_patch,
       right_patch: item.right_patch,
       custom_name: item.custom_name || null,

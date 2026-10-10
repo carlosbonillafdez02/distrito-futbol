@@ -24,7 +24,8 @@ export default function ProductClient({ product }: Props) {
   const [totalPrice, setTotalPrice] = useState<number>(Number(product.price));
 
   const handleAddToCart = (item: Omit<CartItem, "id">) => {
-    const cartItemId = `${product.id}-${item.age_group}-${item.is_full_kit ? "kit" : "shirt"}-${item.size}-${item.version}-${item.left_patch || "none"}-${item.right_patch || "none"}-${item.custom_name || ""}-${item.custom_number || ""}`;
+    // Generamos el ID único del producto en el carrito usando 'audience' en vez de 'age_group'
+    const cartItemId = `${product.id}-${item.audience}-${item.is_full_kit ? "kit" : "shirt"}-${item.size}-${item.version}-${item.left_patch || "none"}-${item.right_patch || "none"}-${item.custom_name || ""}-${item.custom_number || ""}`;
 
     addToCart({
       id: cartItemId,
@@ -32,7 +33,7 @@ export default function ProductClient({ product }: Props) {
       quantity: item.quantity,
       size: item.size,
       version: item.version,
-      age_group: item.age_group,
+      audience: item.audience, // Actualizado de age_group a audience
       is_full_kit: item.is_full_kit,
       left_patch: item.left_patch,
       right_patch: item.right_patch,

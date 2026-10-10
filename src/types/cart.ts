@@ -1,4 +1,4 @@
-import { Product } from "./product";
+import { Product, ProductAudience, ProductVersion } from "./product";
 
 export interface CartItem {
   id: string;
@@ -6,9 +6,9 @@ export interface CartItem {
   quantity: number;
   price: number;
   size: string;
-  age_group: string; // "Adulto" | "Niño"
+  audience: ProductAudience; // "Adulto" | "Mujer" | "Niño"
   is_full_kit: boolean; // true si incluye pantalón (conjunto)
-  version: string; // "Fan" | "Player"
+  version: ProductVersion; // "Fan" | "Player"
   left_patch: string; // Nombre o ID del parche izquierdo
   right_patch: string; // Nombre o ID del parche derecho
   custom_name?: string;
