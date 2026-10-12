@@ -42,4 +42,9 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
+#data
+/data
+/imagenes_originales
+/imagenes_web
+
 TODO

@@ -30,6 +30,11 @@ function procesarCarpeta(rutaActual, rutaDestinoActual) {
         const nombreSinExt = path.parse(archivo).name;
         const rutaArchivoDestino = path.join(rutaDestinoActual, `${nombreSinExt}.webp`);
 
+         // Si el WebP ya existe, no lo volvemos a convertir
+        if (fs.existsSync(rutaArchivoDestino)) {
+          return;
+        }
+
         sharp(rutaArchivoOrigen)
           .webp({ quality: 90 }) // Calidad 90 para máxima nitidez
           .toFile(rutaArchivoDestino)
