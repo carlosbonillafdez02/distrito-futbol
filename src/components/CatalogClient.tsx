@@ -1,6 +1,12 @@
 "use client";
 
-import { useMemo, useState, useEffect, useCallback } from "react";
+import {
+  useMemo,
+  useState,
+  useEffect,
+  useCallback,
+  startTransition,
+} from "react";
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import ProductCard from "@/components/ProductCard";
 import { Product } from "@/types/product";
@@ -19,7 +25,7 @@ type Props = {
   products: Product[];
 };
 
-const ITEMS_PER_PAGE = 12; // 12 productos por página (múltiplo perfecto para 2 col en móvil y 3 col en desktop)
+const ITEMS_PER_PAGE = 12;
 
 export default function CatalogClient({ products }: Props) {
   const router = useRouter();
@@ -42,7 +48,7 @@ export default function CatalogClient({ products }: Props) {
   const legacyIsWomen = searchParams.get("isWomen") === "true";
   const currentGender = rawGender || (legacyIsWomen ? "woman" : "");
 
-  // 2. Funciones para actualizar/limpiar filtros
+  // 2. Funciones para actualizar/limpiar filtros con startTransition (Cero lag)
   const updateFilter = useCallback(
     (key: string, value: string) => {
       const params = new URLSearchParams(searchParams.toString());
@@ -54,28 +60,30 @@ export default function CatalogClient({ products }: Props) {
       }
 
       if (key === "gender") {
-        params.delete("isWomen"); // Limpia el parámetro legado si existía
+        params.delete("isWomen");
       }
 
       if (key === "league") {
         params.delete("team");
       }
 
-      // Cada vez que se cambia un filtro (que no sea directamente la página), volvemos a la página 1
       if (key !== "page") {
         params.delete("page");
       }
 
-      router.replace(`${pathname}?${params.toString()}`, { scroll: false });
+      startTransition(() => {
+        router.replace(`${pathname}?${params.toString()}`, { scroll: false });
+      });
     },
     [pathname, router, searchParams],
   );
 
   const clearFilters = useCallback(() => {
-    router.replace(pathname, { scroll: false });
+    startTransition(() => {
+      router.replace(pathname, { scroll: false });
+    });
   }, [pathname, router]);
 
-  // Cambiar de página con scroll suave al catálogo
   const handlePageChange = (newPage: number) => {
     updateFilter("page", newPage === 1 ? "" : newPage.toString());
     const catalogSection = document.getElementById("catalogo");
