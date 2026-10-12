@@ -1,31 +1,15 @@
 "use client";
 
-import {
-  useMemo,
-  useState,
-  useEffect,
-  useCallback,
-  startTransition,
-} from "react";
+import { useMemo, useState, useEffect, useCallback } from "react";
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import ProductCard from "@/components/ProductCard";
 import { Product } from "@/types/product";
-import {
-  Search,
-  X,
-  Filter,
-  MessageCircle,
-  Mail,
-  ChevronLeft,
-  ChevronRight,
-} from "lucide-react";
+import { Search, X, Filter, MessageCircle, Mail } from "lucide-react";
 import { EMAIL_URL, INSTAGRAM_URL, TIKTOK_URL } from "@/lib/constants";
 
 type Props = {
   products: Product[];
 };
-
-const ITEMS_PER_PAGE = 12;
 
 export default function CatalogClient({ products }: Props) {
   const router = useRouter();
@@ -37,18 +21,16 @@ export default function CatalogClient({ products }: Props) {
   const currentLeague = searchParams.get("league") || "";
   const currentTeam = searchParams.get("team") || "";
   const currentCategory = searchParams.get("category") || "";
+
+  // Nuevo: Filtro de Versión (Fan o Player)
   const currentVersion = searchParams.get("version") || "";
-  const currentPage = Math.max(
-    1,
-    parseInt(searchParams.get("page") || "1", 10),
-  );
 
   // Soporte para gender y compatibilidad con isWomen
   const rawGender = searchParams.get("gender") || "";
   const legacyIsWomen = searchParams.get("isWomen") === "true";
   const currentGender = rawGender || (legacyIsWomen ? "woman" : "");
 
-  // 2. Funciones para actualizar/limpiar filtros con startTransition (Cero lag)
+  // 2. Funciones para actualizar/limpiar filtros
   const updateFilter = useCallback(
     (key: string, value: string) => {
       const params = new URLSearchParams(searchParams.toString());
@@ -60,37 +42,21 @@ export default function CatalogClient({ products }: Props) {
       }
 
       if (key === "gender") {
-        params.delete("isWomen");
+        params.delete("isWomen"); // Limpia el parámetro legado si existía
       }
 
       if (key === "league") {
         params.delete("team");
       }
 
-      if (key !== "page") {
-        params.delete("page");
-      }
-
-      startTransition(() => {
-        router.replace(`${pathname}?${params.toString()}`, { scroll: false });
-      });
+      router.replace(`${pathname}?${params.toString()}`, { scroll: false });
     },
     [pathname, router, searchParams],
   );
 
   const clearFilters = useCallback(() => {
-    startTransition(() => {
-      router.replace(pathname, { scroll: false });
-    });
+    router.replace(pathname, { scroll: false });
   }, [pathname, router]);
-
-  const handlePageChange = (newPage: number) => {
-    updateFilter("page", newPage === 1 ? "" : newPage.toString());
-    const catalogSection = document.getElementById("catalogo");
-    if (catalogSection) {
-      catalogSection.scrollIntoView({ behavior: "smooth" });
-    }
-  };
 
   // 3. Estados locales
   const [localSearch, setLocalSearch] = useState(currentSearch);
@@ -156,12 +122,16 @@ export default function CatalogClient({ products }: Props) {
       const matchCategory =
         currentCategory === "" || p.category === currentCategory;
 
+      // Filtro por Corte / Sección (Ahora usando el nuevo campo "audience" de tu BD)
+      // Adaptamos la lógica para que los valores de URL (man, woman, kid)
+      // coincidan con los valores en base de datos ("Adulto", "Mujer", "Niño")
       const matchGender =
         currentGender === "" ||
         (currentGender === "man" && p.audience === "Adulto") ||
         (currentGender === "woman" && p.audience === "Mujer") ||
         (currentGender === "kid" && p.audience === "Niño");
 
+      // NUEVO: Filtro por versión (Fan vs Player)
       const matchVersion =
         currentVersion === "" || p.version === currentVersion;
 
@@ -183,15 +153,6 @@ export default function CatalogClient({ products }: Props) {
     currentGender,
     currentVersion,
   ]);
-
-  // Cálculo de Paginación
-  const totalPages = Math.ceil(filteredProducts.length / ITEMS_PER_PAGE);
-  const safePage = Math.min(currentPage, Math.max(1, totalPages));
-
-  const paginatedProducts = useMemo(() => {
-    const start = (safePage - 1) * ITEMS_PER_PAGE;
-    return filteredProducts.slice(start, start + ITEMS_PER_PAGE);
-  }, [filteredProducts, safePage]);
 
   const hasActiveFilters =
     currentSearch ||
@@ -279,7 +240,7 @@ export default function CatalogClient({ products }: Props) {
               </div>
             )}
 
-            {/* 2. FILTRO DE CORTE / SECCIÓN */}
+            {/* 2. FILTRO DE CORTE / SECCIÓN (HOMBRE, MUJER, NIÑO) */}
             <div>
               <h3 className="mb-3 border-b border-gray-200 pb-2 text-sm font-extrabold uppercase tracking-widest text-brand-navy">
                 Sección
@@ -327,7 +288,7 @@ export default function CatalogClient({ products }: Props) {
               </div>
             </div>
 
-            {/* 3. FILTRO DE VERSIÓN (FAN O PLAYER) */}
+            {/* NUEVO: 3. FILTRO DE VERSIÓN (FAN O PLAYER) */}
             <div>
               <h3 className="mb-3 border-b border-gray-200 pb-2 text-sm font-extrabold uppercase tracking-widest text-brand-navy">
                 Versión
@@ -458,6 +419,7 @@ export default function CatalogClient({ products }: Props) {
                 búsqueda actual.
               </p>
 
+              {/* Bloque de sugerencia multi-canal */}
               <div className="mb-6 rounded-2xl bg-gray-50 border border-gray-100 p-5 max-w-lg text-left text-xs sm:text-sm text-gray-600">
                 <p className="font-bold text-brand-navy mb-1.5 flex items-center gap-2">
                   <MessageCircle size={18} className="text-brand-navy" />
@@ -471,6 +433,7 @@ export default function CatalogClient({ products }: Props) {
                 </p>
               </div>
 
+              {/* Botones de contacto */}
               <div className="flex flex-wrap justify-center items-center gap-3">
                 <a
                   href={INSTAGRAM_URL}
@@ -507,61 +470,16 @@ export default function CatalogClient({ products }: Props) {
               <p className="mb-4 text-sm text-gray-500 font-medium">
                 Mostrando{" "}
                 <span className="font-bold text-brand-navy">
-                  {paginatedProducts.length}
-                </span>{" "}
-                de{" "}
-                <span className="font-bold text-brand-navy">
                   {filteredProducts.length}
                 </span>{" "}
                 producto{filteredProducts.length !== 1 ? "s" : ""}
               </p>
 
               <div className="grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-3">
-                {paginatedProducts.map((product) => (
+                {filteredProducts.map((product) => (
                   <ProductCard key={product.id} product={product} />
                 ))}
               </div>
-
-              {/* BLOQUE DE PAGINACIÓN */}
-              {totalPages > 1 && (
-                <div className="mt-12 flex flex-col items-center justify-center gap-4 sm:flex-row">
-                  <div className="flex items-center gap-2">
-                    <button
-                      onClick={() => handlePageChange(safePage - 1)}
-                      disabled={safePage === 1}
-                      className="flex items-center gap-1 rounded-full border border-gray-200 bg-white px-4 py-2 text-xs sm:text-sm font-semibold text-brand-navy transition hover:border-brand-navy hover:bg-gray-50 disabled:opacity-40 disabled:hover:border-gray-200 disabled:hover:bg-white"
-                    >
-                      <ChevronLeft size={16} /> Anterior
-                    </button>
-
-                    <div className="flex items-center gap-1 px-2">
-                      {Array.from({ length: totalPages }, (_, i) => i + 1).map(
-                        (page) => (
-                          <button
-                            key={page}
-                            onClick={() => handlePageChange(page)}
-                            className={`h-9 w-9 rounded-full text-xs sm:text-sm font-bold transition-all ${
-                              safePage === page
-                                ? "bg-brand-navy text-white shadow-sm"
-                                : "bg-white border border-gray-200 text-gray-600 hover:border-brand-navy hover:text-brand-navy"
-                            }`}
-                          >
-                            {page}
-                          </button>
-                        ),
-                      )}
-                    </div>
-
-                    <button
-                      onClick={() => handlePageChange(safePage + 1)}
-                      disabled={safePage === totalPages}
-                      className="flex items-center gap-1 rounded-full border border-gray-200 bg-white px-4 py-2 text-xs sm:text-sm font-semibold text-brand-navy transition hover:border-brand-navy hover:bg-gray-50 disabled:opacity-40 disabled:hover:border-gray-200 disabled:hover:bg-white"
-                    >
-                      Siguiente <ChevronRight size={16} />
-                    </button>
-                  </div>
-                </div>
-              )}
             </>
           )}
         </div>

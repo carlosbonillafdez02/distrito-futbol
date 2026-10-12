@@ -5,9 +5,6 @@ import Navbar from "@/components/Navbar";
 import { supabase } from "@/lib/supabase";
 import CatalogClient from "@/components/CatalogClient";
 
-// 🚀 Forzamos renderizado dinámico para que Vercel lea siempre los parámetros de la URL
-export const dynamic = "force-dynamic";
-
 export default async function HomePage() {
   const { data: products, error } = await supabase
     .from("products")
@@ -30,6 +27,7 @@ export default async function HomePage() {
       <Navbar />
       <Hero />
 
+      {/* Envolvemos el componente cliente que usa useSearchParams */}
       <Suspense
         fallback={
           <div className="py-24 text-center font-medium text-gray-500">
