@@ -1,13 +1,7 @@
 "use client";
 
-import {
-  useMemo,
-  useState,
-  useEffect,
-  useCallback,
-  startTransition,
-} from "react";
-import { useRouter, usePathname } from "next/navigation";
+import { useMemo, useState, useEffect, useCallback } from "react";
+import { useSearchParams, usePathname } from "next/navigation";
 import ProductCard from "@/components/ProductCard";
 import SizeGuideModal from "@/components/SizeGuideModal";
 import { Product } from "@/types/product";
@@ -25,115 +19,151 @@ import { EMAIL_URL, INSTAGRAM_URL, TIKTOK_URL } from "@/lib/constants";
 
 type Props = {
   products: Product[];
-  searchParams: {
-    q?: string;
-    league?: string;
-    team?: string;
-    category?: string;
-    version?: string;
-    gender?: string;
-    isWomen?: string;
-    page?: string;
-  };
 };
 
 const ITEMS_PER_PAGE = 12;
 
-export default function CatalogClient({ products, searchParams }: Props) {
-  const router = useRouter();
+export default function CatalogClient({ products }: Props) {
   const pathname = usePathname();
+  const searchParams = useSearchParams();
 
   // Estados locales para modales y popovers
   const [isSizeGuideOpen, setIsSizeGuideOpen] = useState(false);
   const [showVersionInfo, setShowVersionInfo] = useState(false);
 
-  // 1. Leer el estado actual directamente desde las props del servidor (Cero bugs de hidratación)
-  const currentSearch = searchParams.q || "";
-  const currentLeague = searchParams.league || "";
-  const currentTeam = searchParams.team || "";
-  const currentCategory = searchParams.category || "";
-  const currentVersion = searchParams.version || "";
-  const currentPage = Math.max(1, parseInt(searchParams.page || "1", 10));
-
-  // Soporte para gender y compatibilidad con isWomen
-  const rawGender = searchParams.gender || "";
-  const legacyIsWomen = searchParams.isWomen === "true";
-  const currentGender = rawGender || (legacyIsWomen ? "woman" : "");
-
-  // 2. Funciones para actualizar/limpiar filtros con router.push seguro
-  const updateFilter = useCallback(
-    (key: string, value: string) => {
-      const params = new URLSearchParams();
-
-      if (currentSearch) params.set("q", currentSearch);
-      if (currentLeague) params.set("league", currentLeague);
-      if (currentTeam) params.set("team", currentTeam);
-      if (currentCategory) params.set("category", currentCategory);
-      if (currentVersion) params.set("version", currentVersion);
-      if (currentGender) params.set("gender", currentGender);
-      if (currentPage > 1) params.set("page", currentPage.toString());
-
-      if (value) {
-        params.set(key, value);
-      } else {
-        params.delete(key);
-      }
-
-      if (key === "gender") {
-        params.delete("isWomen");
-      }
-
-      if (key === "league") {
-        params.delete("team");
-      }
-
-      if (key !== "page") {
-        params.delete("page");
-      }
-
-      startTransition(() => {
-        router.push(`${pathname}?${params.toString()}`, { scroll: false });
-      });
-    },
-    [
-      pathname,
-      router,
-      currentSearch,
-      currentLeague,
-      currentTeam,
-      currentCategory,
-      currentVersion,
-      currentGender,
-      currentPage,
-    ],
+  // Estados locales de filtros para respuesta instantánea (0ms)
+  const [currentSearch, setCurrentSearch] = useState(
+    () => searchParams.get("q") || "",
+  );
+  const [currentLeague, setCurrentLeague] = useState(
+    () => searchParams.get("league") || "",
+  );
+  const [currentTeam, setCurrentTeam] = useState(
+    () => searchParams.get("team") || "",
+  );
+  const [currentCategory, setCurrentCategory] = useState(
+    () => searchParams.get("category") || "",
+  );
+  const [currentVersion, setCurrentVersion] = useState(
+    () => searchParams.get("version") || "",
   );
 
-  const clearFilters = useCallback(() => {
-    startTransition(() => {
-      router.push(pathname, { scroll: false });
+  const rawGender = searchParams.get("gender") || "";
+  const legacyIsWomen = searchParams.get("isWomen") === "true";
+  const [currentGender, setCurrentGender] = useState(
+    () => rawGender || (legacyIsWomen ? "woman" : ""),
+  );
+
+  const [currentPage, setCurrentPage] = useState(() =>
+    Math.max(1, parseInt(searchParams.get("page") || "1", 10)),
+  );
+  const [localSearch, setLocalSearch] = useState(currentSearch);
+
+  // Sincronizar la URL sin llamar al servidor (sin bloqueos de red)
+  const syncUrl = useCallback(
+    (newParams: {
+      q?: string;
+      league?: string;
+      team?: string;
+      category?: string;
+      version?: string;
+      gender?: string;
+      page?: number;
+    }) => {
+      const params = new URLSearchParams();
+
+      if (newParams.q) params.set("q", newParams.q);
+      if (newParams.league) params.set("league", newParams.league);
+      if (newParams.team) params.set("team", newParams.team);
+      if (newParams.category) params.set("category", newParams.category);
+      if (newParams.version) params.set("version", newParams.version);
+      if (newParams.gender) params.set("gender", newParams.gender);
+      if (newParams.page && newParams.page > 1)
+        params.set("page", newParams.page.toString());
+
+      const query = params.toString();
+      const newUrl = query ? `${pathname}?${query}` : pathname;
+
+      // replaceState actualiza la barra de navegación al instante en el navegador
+      window.history.replaceState(null, "", newUrl);
+    },
+    [pathname],
+  );
+
+  // Actualizar filtros al instante
+  const updateFilter = (key: string, value: string) => {
+    let newQ = currentSearch;
+    let newLeague = currentLeague;
+    let newTeam = currentTeam;
+    let newCat = currentCategory;
+    let newVer = currentVersion;
+    let newGen = currentGender;
+    let newPage = 1; // Al cambiar un filtro, volvemos a la página 1
+
+    if (key === "q") newQ = value;
+    if (key === "league") {
+      newLeague = value;
+      newTeam = ""; // Limpiar equipo si cambia la liga
+    }
+    if (key === "team") newTeam = value;
+    if (key === "category") newCat = value;
+    if (key === "version") newVer = value;
+    if (key === "gender") newGen = value;
+    if (key === "page") newPage = parseInt(value, 10) || 1;
+
+    setCurrentSearch(newQ);
+    setCurrentLeague(newLeague);
+    setCurrentTeam(newTeam);
+    setCurrentCategory(newCat);
+    setCurrentVersion(newVer);
+    setCurrentGender(newGen);
+    setCurrentPage(newPage);
+
+    syncUrl({
+      q: newQ,
+      league: newLeague,
+      team: newTeam,
+      category: newCat,
+      version: newVer,
+      gender: newGen,
+      page: newPage,
     });
-  }, [pathname, router]);
+  };
+
+  const clearFilters = () => {
+    setCurrentSearch("");
+    setCurrentLeague("");
+    setCurrentTeam("");
+    setCurrentCategory("");
+    setCurrentVersion("");
+    setCurrentGender("");
+    setCurrentPage(1);
+    setLocalSearch("");
+
+    syncUrl({});
+  };
 
   const handlePageChange = (newPage: number) => {
-    updateFilter("page", newPage === 1 ? "" : newPage.toString());
+    setCurrentPage(newPage);
+    syncUrl({
+      q: currentSearch,
+      league: currentLeague,
+      team: currentTeam,
+      category: currentCategory,
+      version: currentVersion,
+      gender: currentGender,
+      page: newPage,
+    });
+
     const catalogSection = document.getElementById("catalogo");
     if (catalogSection) {
       catalogSection.scrollIntoView({ behavior: "smooth" });
     }
   };
 
-  // 3. Estado local del input de búsqueda sincronizado
-  const [localSearch, setLocalSearch] = useState(currentSearch);
-  const [prevSearch, setPrevSearch] = useState(currentSearch);
-
-  if (currentSearch !== prevSearch) {
-    setPrevSearch(currentSearch);
-    setLocalSearch(currentSearch);
-  }
-
   const [isMobileFiltersOpen, setIsMobileFiltersOpen] = useState(false);
 
-  // 4. Debounce seguro para la barra de búsqueda
+  // Debounce para la búsqueda de texto
   useEffect(() => {
     const timer = setTimeout(() => {
       if (localSearch !== currentSearch) {
@@ -142,10 +172,11 @@ export default function CatalogClient({ products, searchParams }: Props) {
     }, 300);
 
     return () => clearTimeout(timer);
-  }, [localSearch, currentSearch, updateFilter]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [localSearch, currentSearch]);
 
   // ==========================================
-  // LÓGICA DE FILTRADO Y EXTRACCIÓN
+  // LÓGICA DE FILTRADO Y EXTRACCIÓN (EN MEMORIA)
   // ==========================================
   const availableLeagues = useMemo(() => {
     const leagues = products.map((p) => p.league).filter(Boolean) as string[];

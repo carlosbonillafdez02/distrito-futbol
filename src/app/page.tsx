@@ -1,27 +1,11 @@
+import { Suspense } from "react";
 import Footer from "@/components/Footer";
 import Hero from "@/components/Hero";
 import Navbar from "@/components/Navbar";
 import { supabase } from "@/lib/supabase";
 import CatalogClient from "@/components/CatalogClient";
 
-export const dynamic = "force-dynamic";
-
-type PageProps = {
-  searchParams: Promise<{
-    q?: string;
-    league?: string;
-    team?: string;
-    category?: string;
-    version?: string;
-    gender?: string;
-    isWomen?: string;
-    page?: string;
-  }>;
-};
-
-export default async function HomePage({ searchParams }: PageProps) {
-  const params = await searchParams;
-
+export default async function HomePage() {
   const { data: products, error } = await supabase
     .from("products")
     .select("*")
@@ -43,8 +27,15 @@ export default async function HomePage({ searchParams }: PageProps) {
       <Navbar />
       <Hero />
 
-      {/* Pasamos los searchParams directamente como prop limpia desde el servidor */}
-      <CatalogClient products={products ?? []} searchParams={params} />
+      <Suspense
+        fallback={
+          <div className="py-24 text-center font-medium text-gray-500">
+            Cargando catálogo...
+          </div>
+        }
+      >
+        <CatalogClient products={products ?? []} />
+      </Suspense>
 
       <Footer />
     </main>
