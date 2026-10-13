@@ -7,7 +7,7 @@ import {
   useCallback,
   startTransition,
 } from "react";
-import { useRouter, useSearchParams, usePathname } from "next/navigation";
+import { useRouter, usePathname } from "next/navigation";
 import ProductCard from "@/components/ProductCard";
 import SizeGuideModal from "@/components/SizeGuideModal";
 import { Product } from "@/types/product";
@@ -25,39 +25,53 @@ import { EMAIL_URL, INSTAGRAM_URL, TIKTOK_URL } from "@/lib/constants";
 
 type Props = {
   products: Product[];
+  searchParams: {
+    q?: string;
+    league?: string;
+    team?: string;
+    category?: string;
+    version?: string;
+    gender?: string;
+    isWomen?: string;
+    page?: string;
+  };
 };
 
 const ITEMS_PER_PAGE = 12;
 
-export default function CatalogClient({ products }: Props) {
+export default function CatalogClient({ products, searchParams }: Props) {
   const router = useRouter();
   const pathname = usePathname();
-  const searchParams = useSearchParams();
 
   // Estados locales para modales y popovers
   const [isSizeGuideOpen, setIsSizeGuideOpen] = useState(false);
   const [showVersionInfo, setShowVersionInfo] = useState(false);
 
-  // 1. Leer el estado actual desde la URL
-  const currentSearch = searchParams.get("q") || "";
-  const currentLeague = searchParams.get("league") || "";
-  const currentTeam = searchParams.get("team") || "";
-  const currentCategory = searchParams.get("category") || "";
-  const currentVersion = searchParams.get("version") || "";
-  const currentPage = Math.max(
-    1,
-    parseInt(searchParams.get("page") || "1", 10),
-  );
+  // 1. Leer el estado actual directamente desde las props del servidor (Cero bugs de hidratación)
+  const currentSearch = searchParams.q || "";
+  const currentLeague = searchParams.league || "";
+  const currentTeam = searchParams.team || "";
+  const currentCategory = searchParams.category || "";
+  const currentVersion = searchParams.version || "";
+  const currentPage = Math.max(1, parseInt(searchParams.page || "1", 10));
 
   // Soporte para gender y compatibilidad con isWomen
-  const rawGender = searchParams.get("gender") || "";
-  const legacyIsWomen = searchParams.get("isWomen") === "true";
+  const rawGender = searchParams.gender || "";
+  const legacyIsWomen = searchParams.isWomen === "true";
   const currentGender = rawGender || (legacyIsWomen ? "woman" : "");
 
-  // 2. Funciones para actualizar/limpiar filtros con startTransition (Cero lag)
+  // 2. Funciones para actualizar/limpiar filtros con router.push seguro
   const updateFilter = useCallback(
     (key: string, value: string) => {
-      const params = new URLSearchParams(searchParams.toString());
+      const params = new URLSearchParams();
+
+      if (currentSearch) params.set("q", currentSearch);
+      if (currentLeague) params.set("league", currentLeague);
+      if (currentTeam) params.set("team", currentTeam);
+      if (currentCategory) params.set("category", currentCategory);
+      if (currentVersion) params.set("version", currentVersion);
+      if (currentGender) params.set("gender", currentGender);
+      if (currentPage > 1) params.set("page", currentPage.toString());
 
       if (value) {
         params.set(key, value);
@@ -78,15 +92,25 @@ export default function CatalogClient({ products }: Props) {
       }
 
       startTransition(() => {
-        router.replace(`${pathname}?${params.toString()}`, { scroll: false });
+        router.push(`${pathname}?${params.toString()}`, { scroll: false });
       });
     },
-    [pathname, router, searchParams],
+    [
+      pathname,
+      router,
+      currentSearch,
+      currentLeague,
+      currentTeam,
+      currentCategory,
+      currentVersion,
+      currentGender,
+      currentPage,
+    ],
   );
 
   const clearFilters = useCallback(() => {
     startTransition(() => {
-      router.replace(pathname, { scroll: false });
+      router.push(pathname, { scroll: false });
     });
   }, [pathname, router]);
 
@@ -98,11 +122,10 @@ export default function CatalogClient({ products }: Props) {
     }
   };
 
-  // 3. Estado local del input de búsqueda sincronizado correctamente
+  // 3. Estado local del input de búsqueda sincronizado
   const [localSearch, setLocalSearch] = useState(currentSearch);
   const [prevSearch, setPrevSearch] = useState(currentSearch);
 
-  // Sincronización patrón React oficial (Ajuste durante el renderizado si cambia la URL sin useEffect)
   if (currentSearch !== prevSearch) {
     setPrevSearch(currentSearch);
     setLocalSearch(currentSearch);
@@ -110,7 +133,7 @@ export default function CatalogClient({ products }: Props) {
 
   const [isMobileFiltersOpen, setIsMobileFiltersOpen] = useState(false);
 
-  // 4. Debounce seguro para el input de búsqueda
+  // 4. Debounce seguro para la barra de búsqueda
   useEffect(() => {
     const timer = setTimeout(() => {
       if (localSearch !== currentSearch) {
