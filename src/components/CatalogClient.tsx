@@ -9,6 +9,7 @@ import {
 } from "react";
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import ProductCard from "@/components/ProductCard";
+import SizeGuideModal from "@/components/SizeGuideModal";
 import { Product } from "@/types/product";
 import {
   Search,
@@ -18,6 +19,7 @@ import {
   Mail,
   ChevronLeft,
   ChevronRight,
+  HelpCircle,
 } from "lucide-react";
 import { EMAIL_URL, INSTAGRAM_URL, TIKTOK_URL } from "@/lib/constants";
 
@@ -25,12 +27,16 @@ type Props = {
   products: Product[];
 };
 
-const ITEMS_PER_PAGE = 12; // 12 productos por página (perfecto para cuadrículas de 2 y 3 columnas)
+const ITEMS_PER_PAGE = 12;
 
 export default function CatalogClient({ products }: Props) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+
+  // Estados locales para modales y popovers
+  const [isSizeGuideOpen, setIsSizeGuideOpen] = useState(false);
+  const [showVersionInfo, setShowVersionInfo] = useState(false);
 
   // 1. Leer el estado actual desde la URL
   const currentSearch = searchParams.get("q") || "";
@@ -60,14 +66,13 @@ export default function CatalogClient({ products }: Props) {
       }
 
       if (key === "gender") {
-        params.delete("isWomen"); // Limpia el parámetro legado si existía
+        params.delete("isWomen");
       }
 
       if (key === "league") {
         params.delete("team");
       }
 
-      // Al cambiar cualquier filtro que no sea la página, volvemos a la página 1
       if (key !== "page") {
         params.delete("page");
       }
@@ -93,18 +98,19 @@ export default function CatalogClient({ products }: Props) {
     }
   };
 
-  // 3. Estados locales
+  // 3. Estado local del input de búsqueda sincronizado correctamente
   const [localSearch, setLocalSearch] = useState(currentSearch);
-  const [lastUrlSearch, setLastUrlSearch] = useState(currentSearch);
-  const [isMobileFiltersOpen, setIsMobileFiltersOpen] = useState(false);
+  const [prevSearch, setPrevSearch] = useState(currentSearch);
 
-  // 4. Sincronizar estado de búsqueda
-  if (currentSearch !== lastUrlSearch) {
+  // Sincronización patrón React oficial (Ajuste durante el renderizado si cambia la URL sin useEffect)
+  if (currentSearch !== prevSearch) {
+    setPrevSearch(currentSearch);
     setLocalSearch(currentSearch);
-    setLastUrlSearch(currentSearch);
   }
 
-  // 5. Efecto Debounce para la barra de búsqueda
+  const [isMobileFiltersOpen, setIsMobileFiltersOpen] = useState(false);
+
+  // 4. Debounce seguro para el input de búsqueda
   useEffect(() => {
     const timer = setTimeout(() => {
       if (localSearch !== currentSearch) {
@@ -328,11 +334,61 @@ export default function CatalogClient({ products }: Props) {
               </div>
             </div>
 
-            {/* 3. FILTRO DE VERSIÓN (FAN O PLAYER) */}
-            <div>
-              <h3 className="mb-3 border-b border-gray-200 pb-2 text-sm font-extrabold uppercase tracking-widest text-brand-navy">
-                Versión
-              </h3>
+            {/* 3. FILTRO DE VERSIÓN CON POPUP INFORMATIVO */}
+            <div className="relative">
+              <div className="mb-3 flex items-center justify-between border-b border-gray-200 pb-2">
+                <h3 className="text-sm font-extrabold uppercase tracking-widest text-brand-navy">
+                  Versión
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setShowVersionInfo(!showVersionInfo)}
+                  className="text-gray-400 transition-colors hover:text-brand-navy focus:outline-none"
+                  title="Diferencias entre versiones"
+                >
+                  <HelpCircle size={16} />
+                </button>
+              </div>
+
+              {showVersionInfo && (
+                <div className="absolute z-20 left-0 right-0 top-10 rounded-2xl border border-gray-200 bg-white p-4 text-xs text-gray-600 shadow-xl">
+                  <div className="flex items-start justify-between gap-2 mb-2">
+                    <p className="font-bold text-brand-navy">
+                      ¿Qué versión elegir?
+                    </p>
+                    <button
+                      onClick={() => setShowVersionInfo(false)}
+                      className="text-gray-400 hover:text-gray-600"
+                    >
+                      <X size={14} />
+                    </button>
+                  </div>
+                  <p className="mb-2 leading-relaxed">
+                    • <strong>Fan:</strong> Corte holgado estándar, ideal para
+                    uso diario y máxima comodidad.
+                  </p>
+                  <p className="mb-3 leading-relaxed">
+                    • <strong>Player:</strong> Corte atlético entallado de alto
+                    rendimiento (idéntica a la de los futbolistas en el campo).
+                  </p>
+                  <div className="rounded-xl bg-amber-50 border border-amber-200 p-2.5 text-[11px] text-amber-900 mb-3">
+                    💡 <strong>Recomendación:</strong> Para la versión Player,
+                    aconsejamos pedir <strong>una talla más</strong> de tu talla
+                    habitual.
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowVersionInfo(false);
+                      setIsSizeGuideOpen(true);
+                    }}
+                    className="font-semibold text-brand-navy underline transition-colors hover:text-brand-gold-dark"
+                  >
+                    Ver guía de tallas detallada →
+                  </button>
+                </div>
+              )}
+
               <div className="flex flex-wrap gap-2">
                 <button
                   onClick={() =>
@@ -567,6 +623,11 @@ export default function CatalogClient({ products }: Props) {
           )}
         </div>
       </div>
+
+      <SizeGuideModal
+        isOpen={isSizeGuideOpen}
+        onClose={() => setIsSizeGuideOpen(false)}
+      />
     </section>
   );
 }
