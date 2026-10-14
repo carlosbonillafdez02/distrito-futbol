@@ -254,6 +254,31 @@ export default function CatalogClient({ products }: Props) {
     return filteredProducts.slice(start, start + ITEMS_PER_PAGE);
   }, [filteredProducts, safePage]);
 
+  // Generador de páginas con puntos suspensivos (...) para evitar listas kilométricas
+  const paginationPages = useMemo(() => {
+    const pages: (number | string)[] = [];
+    if (totalPages <= 7) {
+      for (let i = 1; i <= totalPages; i++) {
+        pages.push(i);
+      }
+    } else {
+      pages.push(1);
+      if (safePage > 3) {
+        pages.push("...");
+      }
+      const start = Math.max(2, safePage - 1);
+      const end = Math.min(totalPages - 1, safePage + 1);
+      for (let i = start; i <= end; i++) {
+        pages.push(i);
+      }
+      if (safePage < totalPages - 2) {
+        pages.push("...");
+      }
+      pages.push(totalPages);
+    }
+    return pages;
+  }, [totalPages, safePage]);
+
   const hasActiveFilters =
     currentSearch ||
     currentLeague ||
@@ -633,40 +658,52 @@ export default function CatalogClient({ products }: Props) {
                 ))}
               </div>
 
-              {/* BLOQUE DE PAGINACIÓN */}
+              {/* BLOQUE DE PAGINACIÓN INTELIGENTE CON PUNTOS SUSPENSIVOS */}
               {totalPages > 1 && (
                 <div className="mt-12 flex flex-col items-center justify-center gap-4 sm:flex-row">
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-1.5 sm:gap-2">
                     <button
                       onClick={() => handlePageChange(safePage - 1)}
                       disabled={safePage === 1}
-                      className="flex items-center gap-1 rounded-full border border-gray-200 bg-white px-4 py-2 text-xs sm:text-sm font-semibold text-brand-navy transition hover:border-brand-navy hover:bg-gray-50 disabled:opacity-40 disabled:hover:border-gray-200 disabled:hover:bg-white"
+                      className="flex items-center gap-1 rounded-full border border-gray-200 bg-white px-3 sm:px-4 py-2 text-xs sm:text-sm font-semibold text-brand-navy transition hover:border-brand-navy hover:bg-gray-50 disabled:opacity-40 disabled:hover:border-gray-200 disabled:hover:bg-white"
                     >
                       <ChevronLeft size={16} /> Anterior
                     </button>
 
-                    <div className="flex items-center gap-1 px-2">
-                      {Array.from({ length: totalPages }, (_, i) => i + 1).map(
-                        (page) => (
+                    <div className="flex items-center gap-1 px-1 sm:px-2">
+                      {paginationPages.map((page, index) => {
+                        if (page === "...") {
+                          return (
+                            <span
+                              key={`ellipsis-${index}`}
+                              className="px-2 text-gray-400 font-bold select-none"
+                            >
+                              ...
+                            </span>
+                          );
+                        }
+
+                        const pageNum = page as number;
+                        return (
                           <button
-                            key={page}
-                            onClick={() => handlePageChange(page)}
-                            className={`h-9 w-9 rounded-full text-xs sm:text-sm font-bold transition-all ${
-                              safePage === page
+                            key={pageNum}
+                            onClick={() => handlePageChange(pageNum)}
+                            className={`h-8 w-8 sm:h-9 sm:w-9 rounded-full text-xs sm:text-sm font-bold transition-all ${
+                              safePage === pageNum
                                 ? "bg-brand-navy text-white shadow-sm"
                                 : "bg-white border border-gray-200 text-gray-600 hover:border-brand-navy hover:text-brand-navy"
                             }`}
                           >
-                            {page}
+                            {pageNum}
                           </button>
-                        ),
-                      )}
+                        );
+                      })}
                     </div>
 
                     <button
                       onClick={() => handlePageChange(safePage + 1)}
                       disabled={safePage === totalPages}
-                      className="flex items-center gap-1 rounded-full border border-gray-200 bg-white px-4 py-2 text-xs sm:text-sm font-semibold text-brand-navy transition hover:border-brand-navy hover:bg-gray-50 disabled:opacity-40 disabled:hover:border-gray-200 disabled:hover:bg-white"
+                      className="flex items-center gap-1 rounded-full border border-gray-200 bg-white px-3 sm:px-4 py-2 text-xs sm:text-sm font-semibold text-brand-navy transition hover:border-brand-navy hover:bg-gray-50 disabled:opacity-40 disabled:hover:border-gray-200 disabled:hover:bg-white"
                     >
                       Siguiente <ChevronRight size={16} />
                     </button>

@@ -61,7 +61,7 @@ export const AVAILABLE_PATCHES = [
   },
 ];
 
-// REDES SOCIALES
+// REDES SOCIALES y CONTACTO
 export const INSTAGRAM_URL = "https://instagram.com/distritofutbol_es";
 export const TIKTOK_URL = "https://www.tiktok.com/@distritofutbol_es";
 export const EMAIL_URL = "mailto:distritofutbol12@gmail.com";
