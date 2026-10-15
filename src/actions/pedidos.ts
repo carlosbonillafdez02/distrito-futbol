@@ -106,6 +106,7 @@ export async function guardarPedidoPayPal(
               customerName: customer_name,
               orderId: orderId.toString(),
               total: totalAmount,
+              items: cart, // <- Aquí pasamos el carrito completo con los productos
             }),
           },
         );
