@@ -122,6 +122,7 @@ export default function ProductOptions({
       size,
       audience: product.audience,
       version: product.version,
+      product_type: product.product_type, // 👈 ¡Añadido aquí!
       is_full_kit: isKid ? true : wantsFullKit && productAllowsFullKit,
       left_patch: isPatchesDisabled
         ? AVAILABLE_PATCHES[0].name

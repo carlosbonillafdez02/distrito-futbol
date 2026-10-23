@@ -35,6 +35,9 @@ export default function CatalogClient({ products }: Props) {
   const [currentSearch, setCurrentSearch] = useState(
     () => searchParams.get("q") || "",
   );
+  const [currentProductType, setCurrentProductType] = useState(
+    () => searchParams.get("product_type") || "",
+  );
   const [currentLeague, setCurrentLeague] = useState(
     () => searchParams.get("league") || "",
   );
@@ -63,6 +66,7 @@ export default function CatalogClient({ products }: Props) {
   const syncUrl = useCallback(
     (newParams: {
       q?: string;
+      product_type?: string;
       league?: string;
       team?: string;
       category?: string;
@@ -73,6 +77,8 @@ export default function CatalogClient({ products }: Props) {
       const params = new URLSearchParams();
 
       if (newParams.q) params.set("q", newParams.q);
+      if (newParams.product_type)
+        params.set("product_type", newParams.product_type);
       if (newParams.league) params.set("league", newParams.league);
       if (newParams.team) params.set("team", newParams.team);
       if (newParams.category) params.set("category", newParams.category);
@@ -93,6 +99,7 @@ export default function CatalogClient({ products }: Props) {
   // Actualizar filtros al instante
   const updateFilter = (key: string, value: string) => {
     let newQ = currentSearch;
+    let newProductType = currentProductType;
     let newLeague = currentLeague;
     let newTeam = currentTeam;
     let newCat = currentCategory;
@@ -101,6 +108,11 @@ export default function CatalogClient({ products }: Props) {
     let newPage = 1; // Al cambiar un filtro, volvemos a la página 1
 
     if (key === "q") newQ = value;
+    if (key === "product_type") {
+      newProductType = value;
+      newLeague = ""; // Limpiar liga y equipo al cambiar el tipo de producto principal
+      newTeam = "";
+    }
     if (key === "league") {
       newLeague = value;
       newTeam = ""; // Limpiar equipo si cambia la liga
@@ -112,6 +124,7 @@ export default function CatalogClient({ products }: Props) {
     if (key === "page") newPage = parseInt(value, 10) || 1;
 
     setCurrentSearch(newQ);
+    setCurrentProductType(newProductType);
     setCurrentLeague(newLeague);
     setCurrentTeam(newTeam);
     setCurrentCategory(newCat);
@@ -121,6 +134,7 @@ export default function CatalogClient({ products }: Props) {
 
     syncUrl({
       q: newQ,
+      product_type: newProductType,
       league: newLeague,
       team: newTeam,
       category: newCat,
@@ -132,6 +146,7 @@ export default function CatalogClient({ products }: Props) {
 
   const clearFilters = () => {
     setCurrentSearch("");
+    setCurrentProductType("");
     setCurrentLeague("");
     setCurrentTeam("");
     setCurrentCategory("");
@@ -147,6 +162,7 @@ export default function CatalogClient({ products }: Props) {
     setCurrentPage(newPage);
     syncUrl({
       q: currentSearch,
+      product_type: currentProductType,
       league: currentLeague,
       team: currentTeam,
       category: currentCategory,
@@ -178,21 +194,42 @@ export default function CatalogClient({ products }: Props) {
   // ==========================================
   // LÓGICA DE FILTRADO Y EXTRACCIÓN (EN MEMORIA)
   // ==========================================
-  const availableLeagues = useMemo(() => {
-    const leagues = products.map((p) => p.league).filter(Boolean) as string[];
-    return Array.from(new Set(leagues)).sort();
+
+  // Extraer tipos de producto disponibles de forma dinámica
+  const availableProductTypes = useMemo(() => {
+    const types = products
+      .map((p) => p.product_type)
+      .filter(Boolean) as string[];
+    return Array.from(new Set(types)).sort();
   }, [products]);
 
-  const availableTeams = useMemo(() => {
-    const filteredByLeague = currentLeague
-      ? products.filter((p) => p.league === currentLeague)
+  // Las ligas se filtran en función del tipo de producto seleccionado
+  const availableLeagues = useMemo(() => {
+    const baseProducts = currentProductType
+      ? products.filter((p) => p.product_type === currentProductType)
       : products;
 
-    const teams = filteredByLeague
-      .map((p) => p.team)
+    const leagues = baseProducts
+      .map((p) => p.league)
       .filter(Boolean) as string[];
+    return Array.from(new Set(leagues)).sort();
+  }, [products, currentProductType]);
+
+  // Los equipos se filtran en función del tipo de producto y la liga seleccionada
+  const availableTeams = useMemo(() => {
+    let baseProducts = products;
+    if (currentProductType) {
+      baseProducts = baseProducts.filter(
+        (p) => p.product_type === currentProductType,
+      );
+    }
+    if (currentLeague) {
+      baseProducts = baseProducts.filter((p) => p.league === currentLeague);
+    }
+
+    const teams = baseProducts.map((p) => p.team).filter(Boolean) as string[];
     return Array.from(new Set(teams)).sort();
-  }, [products, currentLeague]);
+  }, [products, currentProductType, currentLeague]);
 
   const availableCategories = useMemo(() => {
     const categories = products
@@ -212,6 +249,8 @@ export default function CatalogClient({ products }: Props) {
             tag.toLowerCase().includes(currentSearch.toLowerCase()),
           ));
 
+      const matchProductType =
+        currentProductType === "" || p.product_type === currentProductType;
       const matchLeague = currentLeague === "" || p.league === currentLeague;
       const matchTeam = currentTeam === "" || p.team === currentTeam;
       const matchCategory =
@@ -228,6 +267,7 @@ export default function CatalogClient({ products }: Props) {
 
       return (
         matchSearch &&
+        matchProductType &&
         matchLeague &&
         matchTeam &&
         matchCategory &&
@@ -238,6 +278,7 @@ export default function CatalogClient({ products }: Props) {
   }, [
     products,
     currentSearch,
+    currentProductType,
     currentLeague,
     currentTeam,
     currentCategory,
@@ -281,6 +322,7 @@ export default function CatalogClient({ products }: Props) {
 
   const hasActiveFilters =
     currentSearch ||
+    currentProductType ||
     currentLeague ||
     currentTeam ||
     currentCategory ||
@@ -329,7 +371,41 @@ export default function CatalogClient({ products }: Props) {
           }`}
         >
           <div className="sticky top-24 space-y-8 rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
-            {/* 1. FILTRO DE CATEGORÍAS */}
+            {/* 1. FILTRO DE TIPO DE PRODUCTO (NUEVO - PRINCIPAL) */}
+            {availableProductTypes.length > 0 && (
+              <div>
+                <h3 className="mb-4 border-b border-gray-200 pb-2 text-sm font-extrabold uppercase tracking-widest text-brand-navy">
+                  Tipo de Producto
+                </h3>
+                <div className="flex flex-col gap-2">
+                  <button
+                    onClick={() => updateFilter("product_type", "")}
+                    className={`text-left text-sm transition-colors ${
+                      currentProductType === ""
+                        ? "font-bold text-brand-navy"
+                        : "text-gray-500 hover:text-brand-navy"
+                    }`}
+                  >
+                    Todos los productos
+                  </button>
+                  {availableProductTypes.map((ptype) => (
+                    <button
+                      key={ptype}
+                      onClick={() => updateFilter("product_type", ptype)}
+                      className={`text-left text-sm transition-colors ${
+                        currentProductType === ptype
+                          ? "font-bold text-brand-navy"
+                          : "text-gray-500 hover:text-brand-navy"
+                      }`}
+                    >
+                      {ptype}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* 2. FILTRO DE CATEGORÍAS */}
             {availableCategories.length > 0 && (
               <div>
                 <h3 className="mb-4 border-b border-gray-200 pb-2 text-sm font-extrabold uppercase tracking-widest text-brand-navy">
@@ -365,7 +441,7 @@ export default function CatalogClient({ products }: Props) {
               </div>
             )}
 
-            {/* 2. FILTRO DE CORTE / SECCIÓN */}
+            {/* 3. FILTRO DE CORTE / SECCIÓN */}
             <div>
               <h3 className="mb-3 border-b border-gray-200 pb-2 text-sm font-extrabold uppercase tracking-widest text-brand-navy">
                 Sección
@@ -413,7 +489,7 @@ export default function CatalogClient({ products }: Props) {
               </div>
             </div>
 
-            {/* 3. FILTRO DE VERSIÓN CON POPUP INFORMATIVO */}
+            {/* 4. FILTRO DE VERSIÓN CON POPUP INFORMATIVO */}
             <div className="relative">
               <div className="mb-3 flex items-center justify-between border-b border-gray-200 pb-2">
                 <h3 className="text-sm font-extrabold uppercase tracking-widest text-brand-navy">
@@ -502,7 +578,7 @@ export default function CatalogClient({ products }: Props) {
               </div>
             </div>
 
-            {/* 4. FILTRO DE COMPETICIONES */}
+            {/* 5. FILTRO DE COMPETICIONES (DINÁMICO SEGÚN TIPO DE PRODUCTO) */}
             {availableLeagues.length > 0 && (
               <div>
                 <h3 className="mb-4 border-b border-gray-200 pb-2 text-sm font-extrabold uppercase tracking-widest text-brand-navy">
@@ -536,7 +612,7 @@ export default function CatalogClient({ products }: Props) {
               </div>
             )}
 
-            {/* 5. FILTRO DE EQUIPOS */}
+            {/* 6. FILTRO DE EQUIPOS (DINÁMICO SEGÚN TIPO DE PRODUCTO Y LIGA) */}
             {availableTeams.length > 0 && (
               <div>
                 <h3 className="mb-4 border-b border-gray-200 pb-2 text-sm font-extrabold uppercase tracking-widest text-brand-navy">
@@ -590,8 +666,8 @@ export default function CatalogClient({ products }: Props) {
                 Sin resultados en la web
               </h3>
               <p className="mb-4 text-sm sm:text-base text-gray-500 max-w-md">
-                No hemos encontrado ninguna camiseta que coincida con tu
-                búsqueda actual.
+                No hemos encontrado ningún producto que coincida con tu búsqueda
+                actual.
               </p>
 
               <div className="mb-6 rounded-2xl bg-gray-50 border border-gray-100 p-5 max-w-lg text-left text-xs sm:text-sm text-gray-600">

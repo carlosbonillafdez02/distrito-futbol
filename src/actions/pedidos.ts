@@ -68,9 +68,11 @@ export async function guardarPedidoPayPal(
       product_id: item.product.id,
       product_name: item.product.name,
       size: item.size,
-      audience: item.product.audience, // Actualizado al nuevo esquema
+      audience: item.product.audience,
       is_full_kit: item.is_full_kit,
-      version: item.product.version, // Actualizado al nuevo esquema
+      version: item.product.version,
+      product_type:
+        item.product_type || item.product.product_type || "Camisetas", // 👈 ¡Capturamos el product_type aquí!
       left_patch: item.left_patch,
       right_patch: item.right_patch,
       custom_name: item.custom_name || null,
@@ -106,7 +108,7 @@ export async function guardarPedidoPayPal(
               customerName: customer_name,
               orderId: orderId.toString(),
               total: totalAmount,
-              items: cart, // <- Aquí pasamos el carrito completo con los productos
+              items: cart,
             }),
           },
         );

@@ -6,7 +6,7 @@ export type ProductCategory =
 
 export type ProductVersion = "Fan" | "Player";
 export type ProductAudience = "Adulto" | "Mujer" | "Niño";
-
+export type ProductType = "Camisetas" | "Chándales" | "Pantalones";
 export interface Product {
   id: string;
   name: string;
@@ -20,7 +20,10 @@ export interface Product {
   category: ProductCategory;
   tags: string[];
 
-  // Nuevos campos
+  // Nuevo campo para distinguir el tipo de artículo
+  product_type: ProductType;
+
+  // Versión y Audiencia
   version: ProductVersion;
   audience: ProductAudience;
 

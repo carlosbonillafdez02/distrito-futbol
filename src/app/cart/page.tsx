@@ -150,16 +150,24 @@ export default function CartPage() {
                         </span>
                       )}
 
-                      {item.is_full_kit !== undefined && (
+                      {/* Tipo de prenda / Kit */}
+                      {item.product.product_type &&
+                      item.product.product_type !== "Camisetas" ? (
                         <span className="rounded-full border border-brand-navy/10 bg-brand-navy/5 px-3 py-1 text-xs font-semibold text-brand-navy">
-                          Tipo:{" "}
-                          {item.is_full_kit
-                            ? "Conjunto completo"
-                            : "Solo camiseta"}
+                          Tipo: {item.product.product_type}
                         </span>
+                      ) : (
+                        item.product.can_be_full_kit && (
+                          <span className="rounded-full border border-brand-navy/10 bg-brand-navy/5 px-3 py-1 text-xs font-semibold text-brand-navy">
+                            Tipo:{" "}
+                            {item.is_full_kit
+                              ? "Conjunto completo"
+                              : "Solo camiseta"}
+                          </span>
+                        )
                       )}
 
-                      {/* Actualizado a versión directa de producto (con fallback al cart item) */}
+                      {/* Versión (solo si aplica o está definida) */}
                       {(item.product.version || item.version) && (
                         <span className="rounded-full border border-brand-navy/10 bg-brand-navy/5 px-3 py-1 text-xs font-semibold text-brand-navy">
                           Versión: {item.product.version || item.version}
@@ -239,7 +247,7 @@ export default function CartPage() {
                 <div className="mt-5 rounded-2xl border border-brand-gold/30 bg-brand-gold/10 p-4 text-sm text-brand-navy">
                   <p>
                     💡 ¡Estás a <strong>{itemsNeededForFreeShipping}</strong>{" "}
-                    equipacion{itemsNeededForFreeShipping !== 1 ? "es" : ""} del{" "}
+                    producto{itemsNeededForFreeShipping !== 1 ? "s" : ""} del{" "}
                     <strong className="text-brand-gold-dark">
                       envío gratis
                     </strong>
