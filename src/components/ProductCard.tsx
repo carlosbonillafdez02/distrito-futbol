@@ -92,31 +92,55 @@ export default function ProductCard({ product }: Props) {
         </div>
 
         {/* CONTENIDO */}
-        <div className="flex flex-col gap-3 p-5">
+        <div className="flex flex-col gap-3 p-4 sm:p-5">
           <div>
-            <h3 className="line-clamp-1 text-lg font-semibold text-brand-navy">
+            <h3 className="line-clamp-1 text-base sm:text-lg font-semibold text-brand-navy">
               {product.name}
             </h3>
 
-            <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-gray-500">
+            <p className="mt-1 line-clamp-2 text-xs sm:text-sm leading-relaxed text-gray-500">
               {product.description}
             </p>
           </div>
 
+          {/* ETIQUETAS INFORMATIVAS (NUEVO) */}
+          <div className="flex flex-wrap gap-1.5 pt-1">
+            {/* Tipo de prenda (si no es camiseta genérica, o se puede mostrar siempre para mayor claridad) */}
+            {product.product_type && (
+              <span className="rounded-md bg-gray-100 px-2 py-0.5 text-[10px] sm:text-xs font-semibold text-gray-700">
+                {product.product_type}
+              </span>
+            )}
+
+            {/* Audiencia (Adulto, Niño, Mujer) */}
+            {product.audience && (
+              <span className="rounded-md bg-brand-navy/5 px-2 py-0.5 text-[10px] sm:text-xs font-semibold text-brand-navy">
+                {product.audience}
+              </span>
+            )}
+
+            {/* Versión (Fan / Player) */}
+            {product.version && (
+              <span className="rounded-md border border-brand-gold/40 bg-brand-gold/10 px-2 py-0.5 text-[10px] sm:text-xs font-bold text-brand-navy">
+                {product.version === "Player" ? "Player Version" : "Fan Version"}
+              </span>
+            )}
+          </div>
+
           {/* FOOTER (Precios y Botón) */}
-          <div className="flex items-center justify-between mt-2">
+          <div className="flex items-center justify-between mt-2 pt-2 border-t border-gray-100">
             <div className="flex flex-col">
               {hasDiscount ? (
-                <div className="flex items-baseline gap-2">
-                  <p className="text-2xl font-black tracking-tight text-red-600">
+                <div className="flex items-baseline gap-1.5">
+                  <p className="text-xl sm:text-2xl font-black tracking-tight text-red-600">
                     {finalPrice.toFixed(2).replace(".", ",")}€
                   </p>
-                  <p className="text-sm font-semibold text-gray-400 line-through">
+                  <p className="text-xs sm:text-sm font-semibold text-gray-400 line-through">
                     {Number(product.price).toFixed(2).replace(".", ",")}€
                   </p>
                 </div>
               ) : (
-                <p className="text-2xl font-bold tracking-tight text-brand-navy">
+                <p className="text-xl sm:text-2xl font-bold tracking-tight text-brand-navy">
                   {Number(product.price).toFixed(2).replace(".", ",")}€
                 </p>
               )}
@@ -126,9 +150,12 @@ export default function ProductCard({ product }: Props) {
               className="
                 rounded-full
                 bg-brand-navy
-                px-4
-                py-2
-                text-sm
+                px-3
+                py-1.5
+                sm:px-4
+                sm:py-2
+                text-xs
+                sm:text-sm
                 font-medium
                 text-white
                 transition
