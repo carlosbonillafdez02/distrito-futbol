@@ -13,10 +13,20 @@ export default function ProductCard({ product }: Props) {
   const images = product.images || [];
   const hasMultipleImages = images.length > 1;
 
+  // Lógica de descuento
+  const discount = product.discount || 0;
+  const hasDiscount = discount > 0;
+
+  // Cálculo del precio final rebajado
+  const finalPrice = hasDiscount
+    ? product.price - (product.price * discount) / 100
+    : product.price;
+
   return (
     <Link href={productUrl} className="group block w-full max-w-sm">
       <article
         className="
+          relative
           overflow-hidden
           rounded-3xl
           border
@@ -30,6 +40,13 @@ export default function ProductCard({ product }: Props) {
           hover:border-brand-navy/30
         "
       >
+        {/* ETIQUETA DE DESCUENTO FLOTANTE */}
+        {hasDiscount && (
+          <div className="absolute top-3 left-3 z-20 rounded-full bg-red-600 px-3 py-1 text-xs font-black tracking-wider text-white shadow-md">
+            -{discount}%
+          </div>
+        )}
+
         <div className="relative aspect-square overflow-hidden bg-gray-100">
           {images.length > 0 ? (
             <>
@@ -75,22 +92,35 @@ export default function ProductCard({ product }: Props) {
         </div>
 
         {/* CONTENIDO */}
-        <div className="flex flex-col gap-4 p-5">
+        <div className="flex flex-col gap-3 p-5">
           <div>
             <h3 className="line-clamp-1 text-lg font-semibold text-brand-navy">
               {product.name}
             </h3>
 
-            <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-gray-500">
+            <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-gray-500">
               {product.description}
             </p>
           </div>
 
-          {/* FOOTER (Precio y Botón) */}
+          {/* FOOTER (Precios y Botón) */}
           <div className="flex items-center justify-between mt-2">
-            <p className="text-2xl font-bold tracking-tight text-brand-navy">
-              {product.price}€
-            </p>
+            <div className="flex flex-col">
+              {hasDiscount ? (
+                <div className="flex items-baseline gap-2">
+                  <p className="text-2xl font-black tracking-tight text-red-600">
+                    {finalPrice.toFixed(2).replace(".", ",")}€
+                  </p>
+                  <p className="text-sm font-semibold text-gray-400 line-through">
+                    {Number(product.price).toFixed(2).replace(".", ",")}€
+                  </p>
+                </div>
+              ) : (
+                <p className="text-2xl font-bold tracking-tight text-brand-navy">
+                  {Number(product.price).toFixed(2).replace(".", ",")}€
+                </p>
+              )}
+            </div>
 
             <span
               className="

@@ -54,8 +54,13 @@ export default function ProductOptions({
 
   // 3. Handlers & Efectos
   const currentPrice = useMemo(() => {
-    // El precio base ya incluye si es Fan, Player o Niño
-    let newPrice = Number(product.price) || 0;
+    // 🏷️ Precio base del producto con el descuento aplicado (si lo tiene)
+    const rawPrice = Number(product.price) || 0;
+    const discount = product.discount || 0;
+    const discountedBasePrice =
+      discount > 0 ? rawPrice - (rawPrice * discount) / 100 : rawPrice;
+
+    let newPrice = discountedBasePrice;
 
     // 💰 Añadimos el sobrecoste por talla extra grande (XXL, 3XL, 4XL...)
     newPrice += getSizeExtraPrice(size);
@@ -82,6 +87,7 @@ export default function ProductOptions({
     return newPrice;
   }, [
     product.price,
+    product.discount, // 👈 Añadido a las dependencias
     product.is_customizable,
     isPatchesDisabled,
     isKid,
@@ -91,7 +97,7 @@ export default function ProductOptions({
     rightPatch,
     customName,
     customNumber,
-    size, // <-- Importante: añadimos 'size' a las dependencias para que el precio se recalcule al cambiar de talla
+    size,
   ]);
 
   useEffect(() => {

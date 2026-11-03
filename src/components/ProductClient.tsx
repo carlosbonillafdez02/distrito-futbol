@@ -114,17 +114,48 @@ export default function ProductClient({ product }: Props) {
             </p>
           )}
 
+          {/* PRECIOS Y DESCUENTO */}
           <div className="mb-8 mt-8">
-            <p className="text-4xl font-black text-brand-navy">
-              {totalPrice.toFixed(2).replace(".", ",")}€
-            </p>
-            {totalPrice > Number(product.price) && (
-              <p className="text-sm text-gray-500 mt-1">
-                (Precio base:{" "}
-                {Number(product.price).toFixed(2).replace(".", ",")}€ +
-                personalización)
-              </p>
-            )}
+            {(() => {
+              const discount = product.discount || 0;
+              const hasDiscount = discount > 0;
+              const basePrice = Number(product.price);
+
+              // El totalPrice que viene de ProductOptions ya incluye el descuento base + extras seleccionados
+              // Si queremos mostrar el desglose base rebajado:
+              const discountedBasePrice = hasDiscount
+                ? basePrice - (basePrice * discount) / 100
+                : basePrice;
+
+              return (
+                <div className="space-y-2">
+                  <div className="flex items-center gap-3">
+                    <p className="text-4xl font-black text-red-600">
+                      {totalPrice.toFixed(2).replace(".", ",")}€
+                    </p>
+                    {hasDiscount && (
+                      <span className="rounded-full bg-red-100 px-3 py-1 text-xs font-black tracking-wider text-red-600">
+                        -{discount}%
+                      </span>
+                    )}
+                  </div>
+
+                  {hasDiscount && (
+                    <p className="text-sm text-gray-400 line-through font-semibold">
+                      Precio original base:{" "}
+                      {basePrice.toFixed(2).replace(".", ",")}€
+                    </p>
+                  )}
+
+                  {totalPrice > discountedBasePrice && (
+                    <p className="text-sm text-gray-500">
+                      (Incluye personalización / extras sobre la base rebajada
+                      de {discountedBasePrice.toFixed(2).replace(".", ",")}€)
+                    </p>
+                  )}
+                </div>
+              );
+            })()}
           </div>
 
           <ProductOptions

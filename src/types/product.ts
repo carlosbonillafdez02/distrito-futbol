@@ -2,17 +2,20 @@ export type ProductCategory =
   | "Temporada Actual"
   | "Retro"
   | "Colaboración"
-  | "Concept Kits";
+  | "Concept Kits"
+  | "Street Version";
 
 export type ProductVersion = "Fan" | "Player";
 export type ProductAudience = "Adulto" | "Mujer" | "Niño";
 export type ProductType = "Camisetas" | "Chándales" | "Pantalones";
+
 export interface Product {
   id: string;
   name: string;
   slug: string;
   description: string | null;
   price: number;
+  discount: number;
   images: string[];
   sizes: string[];
   league: string;
@@ -20,7 +23,7 @@ export interface Product {
   category: ProductCategory;
   tags: string[];
 
-  // Nuevo campo para distinguir el tipo de artículo
+  // Tipo de artículo
   product_type: ProductType;
 
   // Versión y Audiencia
