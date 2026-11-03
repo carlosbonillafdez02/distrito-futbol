@@ -1,5 +1,6 @@
 import Footer from "@/components/Footer";
 import Navbar from "@/components/Navbar";
+import { EMAIL_URL } from "@/lib/constants";
 
 export default function PrivacyPage() {
   return (
@@ -22,9 +23,10 @@ export default function PrivacyPage() {
             1. Información que recopilamos
           </h2>
           <p>
-            Para procesar tus pedidos recopilamos únicamente los datos
-            estrictamente necesarios: tu nombre, dirección de envío, correo
-            electrónico y teléfono de contacto.
+            Para procesar tus pedidos de equipaciones y gestionar las
+            personalizaciones de nombres y dorsales, recopilamos únicamente los
+            datos estrictamente necesarios: tu nombre, dirección de envío,
+            correo electrónico y teléfono de contacto.
           </p>
 
           <h2 className="text-xl font-bold text-brand-navy">
@@ -33,7 +35,8 @@ export default function PrivacyPage() {
           <p>
             Tus datos se utilizan exclusivamente para gestionar la preparación,
             personalización y envío de tus prendas, así como para enviarte
-            notificaciones sobre el estado de tu pedido.
+            notificaciones sobre el estado logístico de tu pedido. No
+            compartimos tus datos con terceros ajenos al proceso de envío.
           </p>
 
           <h2 className="text-xl font-bold text-brand-navy">
@@ -41,15 +44,22 @@ export default function PrivacyPage() {
           </h2>
           <p>
             No almacenamos tus datos de pago ni tarjetas bancarias. Todas las
-            transacciones se realizan a través de pasarelas de pago seguras como
-            PayPal.
+            transacciones y pagos se realizan de forma cifrada y segura a través
+            de pasarelas de pago externas como PayPal.
           </p>
 
           <h2 className="text-xl font-bold text-brand-navy">4. Tus Derechos</h2>
           <p>
             Puedes solicitar en cualquier momento el acceso, modificación o
-            eliminación de tus datos personales ponértote en contacto con
-            nosotros a través de nuestro correo electrónico de soporte.
+            eliminación de tus datos personales poniéndote en contacto con
+            nosotros a través de{" "}
+            <a
+              href={EMAIL_URL}
+              className="font-semibold text-brand-navy hover:underline"
+            >
+              nuestro correo electrónico de soporte
+            </a>
+            .
           </p>
         </div>
       </section>

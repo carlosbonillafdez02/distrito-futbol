@@ -16,23 +16,48 @@ export default function Footer() {
       {/* ========================= */}
       {/* TRUST BAR */}
       {/* ========================= */}
-      <div className="border-b border-gray-100">
-        <div className="mx-auto grid max-w-7xl grid-cols-1 gap-6 px-6 py-10 md:grid-cols-3">
+      <div className="border-b border-gray-100 bg-gray-50/50">
+        <div className="mx-auto grid max-w-7xl grid-cols-1 gap-6 px-6 py-8 md:grid-cols-3">
           <div className="flex items-center gap-3 text-gray-700">
-            <Truck className="h-5 w-5 text-brand-navy" />
-            <span className="text-sm font-medium">
-              Envío estándar en 3 semanas
-            </span>{" "}
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-navy/5 text-brand-navy">
+              <Truck className="h-5 w-5" />
+            </div>
+            <div>
+              <p className="text-xs font-bold uppercase text-brand-navy">
+                Envío Estándar
+              </p>
+              <p className="text-xs text-gray-500">
+                Entrega en 3 semanas aprox. (Gratis desde 5 ud.)
+              </p>
+            </div>
           </div>
 
           <div className="flex items-center gap-3 text-gray-700">
-            <ShieldCheck className="h-5 w-5 text-brand-navy" />
-            <span className="text-sm font-medium">Pago seguro</span>
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-navy/5 text-brand-navy">
+              <ShieldCheck className="h-5 w-5" />
+            </div>
+            <div>
+              <p className="text-xs font-bold uppercase text-brand-navy">
+                Pago 100% Seguro
+              </p>
+              <p className="text-xs text-gray-500">
+                Transacciones cifradas con PayPal
+              </p>
+            </div>
           </div>
 
           <div className="flex items-center gap-3 text-gray-700">
-            <RefreshCcw className="h-5 w-5 text-brand-navy" />
-            <span className="text-sm font-medium">Devoluciones fáciles</span>
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-navy/5 text-brand-navy">
+              <RefreshCcw className="h-5 w-5" />
+            </div>
+            <div>
+              <p className="text-xs font-bold uppercase text-brand-navy">
+                Garantía de Calidad
+              </p>
+              <p className="text-xs text-gray-500">
+                Sustitución en caso de productos defectuosos
+              </p>
+            </div>
           </div>
         </div>
       </div>
@@ -60,9 +85,9 @@ export default function Footer() {
           </Link>
 
           <p className="mt-4 text-sm leading-relaxed text-gray-500">
-            Tu tienda de confianza para equipaciones y camisetas de fútbol.
-            Viste los colores de tu equipo con la mejor calidad y al mejor
-            precio.
+            Tu tienda especializada en camisetas de fútbol, chándales y ropa
+            deportiva oficial de clubes y selecciones. Máxima calidad y
+            personalización para verdaderos aficionados.
           </p>
         </div>
 
@@ -90,7 +115,7 @@ export default function Footer() {
           </ul>
         </div>
 
-        {/* SOCIAL */}
+        {/* CONTACTO & REDES */}
         <div>
           <h3 className="text-sm font-bold uppercase tracking-wider text-brand-navy">
             Contacto
@@ -103,30 +128,34 @@ export default function Footer() {
               className="flex items-center gap-3 transition hover:text-brand-navy"
             >
               <Mail className="h-4 w-4" />
-              Email
+              <span>Correo</span>
             </a>
 
             {/* INSTAGRAM */}
-            <a
-              href={INSTAGRAM_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center gap-3 transition hover:text-brand-navy"
-            >
-              <Camera className="h-4 w-4" />
-              Instagram
-            </a>
+            {INSTAGRAM_URL && (
+              <a
+                href={INSTAGRAM_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-3 transition hover:text-brand-navy"
+              >
+                <Camera className="h-4 w-4" />
+                <span>Instagram</span>
+              </a>
+            )}
 
             {/* TIKTOK */}
-            <a
-              href={TIKTOK_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center gap-3 transition hover:text-brand-navy"
-            >
-              <Music2 className="h-4 w-4" />
-              TikTok
-            </a>
+            {TIKTOK_URL && (
+              <a
+                href={TIKTOK_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-3 transition hover:text-brand-navy"
+              >
+                <Music2 className="h-4 w-4" />
+                <span>TikTok</span>
+              </a>
+            )}
           </div>
         </div>
       </div>
@@ -147,7 +176,7 @@ export default function Footer() {
             </Link>
 
             <Link className="transition hover:text-brand-navy" href="/terms">
-              Términos
+              Términos y Condiciones
             </Link>
           </div>
         </div>
