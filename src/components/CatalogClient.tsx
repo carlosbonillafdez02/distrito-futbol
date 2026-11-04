@@ -90,7 +90,6 @@ export default function CatalogClient({ products }: Props) {
       const query = params.toString();
       const newUrl = query ? `${pathname}?${query}` : pathname;
 
-      // replaceState actualiza la barra de navegación al instante en el navegador
       window.history.replaceState(null, "", newUrl);
     },
     [pathname],
@@ -110,17 +109,21 @@ export default function CatalogClient({ products }: Props) {
     if (key === "q") newQ = value;
     if (key === "product_type") {
       newProductType = value;
-      newLeague = ""; // Limpiar liga y equipo al cambiar el tipo de producto principal
+      newLeague = "";
       newTeam = "";
     }
     if (key === "league") {
       newLeague = value;
-      newTeam = ""; // Limpiar equipo si cambia la liga
+      newTeam = "";
     }
     if (key === "team") newTeam = value;
     if (key === "category") newCat = value;
     if (key === "version") newVer = value;
-    if (key === "gender") newGen = value;
+    if (key === "gender") {
+      newGen = value;
+      newLeague = "";
+      newTeam = "";
+    }
     if (key === "page") newPage = parseInt(value, 10) || 1;
 
     setCurrentSearch(newQ);
@@ -192,10 +195,9 @@ export default function CatalogClient({ products }: Props) {
   }, [localSearch, currentSearch]);
 
   // ==========================================
-  // LÓGICA DE FILTRADO Y EXTRACCIÓN (EN MEMORIA)
+  // LÓGICA DE FILTRADO Y ENCADENAMIENTO DINÁMICO
   // ==========================================
 
-  // Extraer tipos de producto disponibles de forma dinámica
   const availableProductTypes = useMemo(() => {
     const types = products
       .map((p) => p.product_type)
@@ -203,40 +205,66 @@ export default function CatalogClient({ products }: Props) {
     return Array.from(new Set(types)).sort();
   }, [products]);
 
-  // Las ligas se filtran en función del tipo de producto seleccionado
-  const availableLeagues = useMemo(() => {
-    const baseProducts = currentProductType
-      ? products.filter((p) => p.product_type === currentProductType)
-      : products;
-
-    const leagues = baseProducts
-      .map((p) => p.league)
-      .filter(Boolean) as string[];
-    return Array.from(new Set(leagues)).sort();
-  }, [products, currentProductType]);
-
-  // Los equipos se filtran en función del tipo de producto y la liga seleccionada
-  const availableTeams = useMemo(() => {
-    let baseProducts = products;
-    if (currentProductType) {
-      baseProducts = baseProducts.filter(
-        (p) => p.product_type === currentProductType,
-      );
-    }
-    if (currentLeague) {
-      baseProducts = baseProducts.filter((p) => p.league === currentLeague);
-    }
-
-    const teams = baseProducts.map((p) => p.team).filter(Boolean) as string[];
-    return Array.from(new Set(teams)).sort();
-  }, [products, currentProductType, currentLeague]);
-
   const availableCategories = useMemo(() => {
     const categories = products
       .map((p) => p.category)
       .filter(Boolean) as string[];
     return Array.from(new Set(categories)).sort();
   }, [products]);
+
+  // Competiciones dinámicas (dependencias explícitas para evitar avisos de eslint)
+  const availableLeagues = useMemo(() => {
+    const base = products.filter((p) => {
+      if (currentProductType && p.product_type !== currentProductType)
+        return false;
+      if (currentCategory && p.category !== currentCategory) return false;
+      if (currentGender) {
+        const matchGen =
+          (currentGender === "man" && p.audience === "Adulto") ||
+          (currentGender === "woman" && p.audience === "Mujer") ||
+          (currentGender === "kid" && p.audience === "Niño");
+        if (!matchGen) return false;
+      }
+      if (currentVersion && p.version !== currentVersion) return false;
+      return true;
+    });
+    const leagues = base.map((p) => p.league).filter(Boolean) as string[];
+    return Array.from(new Set(leagues)).sort();
+  }, [
+    products,
+    currentProductType,
+    currentCategory,
+    currentGender,
+    currentVersion,
+  ]);
+
+  // Equipos dinámicos (dependencias explícitas para evitar avisos de eslint)
+  const availableTeams = useMemo(() => {
+    const base = products.filter((p) => {
+      if (currentProductType && p.product_type !== currentProductType)
+        return false;
+      if (currentCategory && p.category !== currentCategory) return false;
+      if (currentGender) {
+        const matchGen =
+          (currentGender === "man" && p.audience === "Adulto") ||
+          (currentGender === "woman" && p.audience === "Mujer") ||
+          (currentGender === "kid" && p.audience === "Niño");
+        if (!matchGen) return false;
+      }
+      if (currentLeague && p.league !== currentLeague) return false;
+      if (currentVersion && p.version !== currentVersion) return false;
+      return true;
+    });
+    const teams = base.map((p) => p.team).filter(Boolean) as string[];
+    return Array.from(new Set(teams)).sort();
+  }, [
+    products,
+    currentProductType,
+    currentCategory,
+    currentGender,
+    currentLeague,
+    currentVersion,
+  ]);
 
   const filteredProducts = useMemo(() => {
     return products.filter((p) => {
@@ -295,7 +323,7 @@ export default function CatalogClient({ products }: Props) {
     return filteredProducts.slice(start, start + ITEMS_PER_PAGE);
   }, [filteredProducts, safePage]);
 
-  // Generador de páginas con puntos suspensivos (...) para evitar listas kilométricas
+  // Generador de páginas con puntos suspensivos (...)
   const paginationPages = useMemo(() => {
     const pages: (number | string)[] = [];
     if (totalPages <= 7) {
@@ -321,13 +349,13 @@ export default function CatalogClient({ products }: Props) {
   }, [totalPages, safePage]);
 
   const hasActiveFilters =
-    currentSearch ||
-    currentProductType ||
-    currentLeague ||
-    currentTeam ||
-    currentCategory ||
-    currentGender ||
-    currentVersion;
+    Boolean(currentSearch) ||
+    Boolean(currentProductType) ||
+    Boolean(currentLeague) ||
+    Boolean(currentTeam) ||
+    Boolean(currentCategory) ||
+    Boolean(currentGender) ||
+    Boolean(currentVersion);
 
   return (
     <section
@@ -370,8 +398,9 @@ export default function CatalogClient({ products }: Props) {
             isMobileFiltersOpen ? "block" : "hidden lg:block"
           }`}
         >
-          <div className="sticky top-24 space-y-8 rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
-            {/* 1. FILTRO DE TIPO DE PRODUCTO (NUEVO - PRINCIPAL) */}
+          {/* Scroll independiente y fluido para evitar bloqueos */}
+          <div className="sticky top-24 max-h-[calc(100vh-7rem)] overflow-y-auto space-y-8 rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
+            {/* 1. FILTRO DE TIPO DE PRODUCTO */}
             {availableProductTypes.length > 0 && (
               <div>
                 <h3 className="mb-4 border-b border-gray-200 pb-2 text-sm font-extrabold uppercase tracking-widest text-brand-navy">
@@ -578,13 +607,13 @@ export default function CatalogClient({ products }: Props) {
               </div>
             </div>
 
-            {/* 5. FILTRO DE COMPETICIONES (DINÁMICO SEGÚN TIPO DE PRODUCTO) */}
+            {/* 5. FILTRO DE COMPETICIONES (DINÁMICO) */}
             {availableLeagues.length > 0 && (
               <div>
                 <h3 className="mb-4 border-b border-gray-200 pb-2 text-sm font-extrabold uppercase tracking-widest text-brand-navy">
                   Competición
                 </h3>
-                <div className="flex flex-col gap-2">
+                <div className="flex flex-col gap-2 max-h-40 overflow-y-auto">
                   <button
                     onClick={() => updateFilter("league", "")}
                     className={`text-left text-sm transition-colors ${
@@ -612,7 +641,7 @@ export default function CatalogClient({ products }: Props) {
               </div>
             )}
 
-            {/* 6. FILTRO DE EQUIPOS (DINÁMICO SEGÚN TIPO DE PRODUCTO Y LIGA) */}
+            {/* 6. FILTRO DE EQUIPOS (DINÁMICO) */}
             {availableTeams.length > 0 && (
               <div>
                 <h3 className="mb-4 border-b border-gray-200 pb-2 text-sm font-extrabold uppercase tracking-widest text-brand-navy">
@@ -659,6 +688,116 @@ export default function CatalogClient({ products }: Props) {
         </aside>
 
         <div className="flex-1">
+          {/* ==================================================== */}
+          {/* RESUMEN DE FILTROS APLICADOS (ETIQUETAS / PILLS) */}
+          {/* ==================================================== */}
+          {hasActiveFilters && (
+            <div className="mb-6 flex flex-wrap items-center gap-2 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
+              <span className="text-xs font-bold uppercase tracking-wider text-gray-400 mr-1">
+                Filtros activos:
+              </span>
+
+              {currentSearch && (
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-navy/5 px-3 py-1 text-xs font-semibold text-brand-navy border border-brand-navy/10">
+                  Búsqueda: &quot;{currentSearch}&quot;
+                  <button
+                    onClick={() => {
+                      setLocalSearch("");
+                      updateFilter("q", "");
+                    }}
+                    className="hover:text-red-600 transition-colors"
+                  >
+                    <X size={14} />
+                  </button>
+                </span>
+              )}
+
+              {currentProductType && (
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-navy/5 px-3 py-1 text-xs font-semibold text-brand-navy border border-brand-navy/10">
+                  Tipo: {currentProductType}
+                  <button
+                    onClick={() => updateFilter("product_type", "")}
+                    className="hover:text-red-600 transition-colors"
+                  >
+                    <X size={14} />
+                  </button>
+                </span>
+              )}
+
+              {currentCategory && (
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-navy/5 px-3 py-1 text-xs font-semibold text-brand-navy border border-brand-navy/10">
+                  Categoría: {currentCategory.replace(/_/g, " ")}
+                  <button
+                    onClick={() => updateFilter("category", "")}
+                    className="hover:text-red-600 transition-colors"
+                  >
+                    <X size={14} />
+                  </button>
+                </span>
+              )}
+
+              {currentGender && (
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-navy/5 px-3 py-1 text-xs font-semibold text-brand-navy border border-brand-navy/10">
+                  Sección:{" "}
+                  {currentGender === "man"
+                    ? "Hombre"
+                    : currentGender === "woman"
+                      ? "Mujer"
+                      : "Niño"}
+                  <button
+                    onClick={() => updateFilter("gender", "")}
+                    className="hover:text-red-600 transition-colors"
+                  >
+                    <X size={14} />
+                  </button>
+                </span>
+              )}
+
+              {currentVersion && (
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-navy/5 px-3 py-1 text-xs font-semibold text-brand-navy border border-brand-navy/10">
+                  Versión: {currentVersion}
+                  <button
+                    onClick={() => updateFilter("version", "")}
+                    className="hover:text-red-600 transition-colors"
+                  >
+                    <X size={14} />
+                  </button>
+                </span>
+              )}
+
+              {currentLeague && (
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-navy/5 px-3 py-1 text-xs font-semibold text-brand-navy border border-brand-navy/10">
+                  Competición: {currentLeague}
+                  <button
+                    onClick={() => updateFilter("league", "")}
+                    className="hover:text-red-600 transition-colors"
+                  >
+                    <X size={14} />
+                  </button>
+                </span>
+              )}
+
+              {currentTeam && (
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-navy/5 px-3 py-1 text-xs font-semibold text-brand-navy border border-brand-navy/10">
+                  Equipo: {currentTeam}
+                  <button
+                    onClick={() => updateFilter("team", "")}
+                    className="hover:text-red-600 transition-colors"
+                  >
+                    <X size={14} />
+                  </button>
+                </span>
+              )}
+
+              <button
+                onClick={clearFilters}
+                className="ml-auto text-xs font-bold text-red-600 hover:underline"
+              >
+                Borrar todos
+              </button>
+            </div>
+          )}
+
           {filteredProducts.length === 0 ? (
             <div className="flex min-h-100 flex-col items-center justify-center rounded-3xl border border-dashed border-gray-300 bg-white p-8 sm:p-12 text-center shadow-sm">
               <Search className="mb-4 text-gray-300" size={48} />
