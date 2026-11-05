@@ -12,10 +12,15 @@ export default function Navbar() {
     <header className="sticky top-0 z-50">
       {/* BANNER PROMOCIONAL BLACK FRIDAY */}
       <div className="bg-red-600 px-4 py-2 text-center text-xs font-black uppercase tracking-wider text-white">
-        <span className="inline-flex items-center gap-1.5">
-          <Percent size={14} className="animate-pulse" />
-          Black Friday • 25% DTO en todo el catálogo | Envío GRATIS a partir de
-          5 productos
+        <span className="inline-flex items-center gap-1.5 flex-wrap justify-center">
+          <Percent size={14} className="animate-pulse shrink-0" />
+          <span>
+            Black Friday • <strong>25% DTO EN TODO EL CATÁLOGO</strong>{" "}
+            <span className="opacity-90 font-medium text-[11px] lowercase tracking-normal">
+              (*excepto chándales al 15%)
+            </span>{" "}
+            | Envío GRATIS a partir de 5 productos
+          </span>
         </span>
       </div>
 
