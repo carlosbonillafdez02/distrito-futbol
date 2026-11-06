@@ -23,7 +23,7 @@ export default function Hero() {
           Llévate tus camisetas de la temporada 2026/27, selecciones y ediciones
           retro con un <strong>25% de descuento directo</strong>.{" "}
           <span className="block mt-2 text-sm text-gray-400">
-            (Chándales y conjuntos completos rebajados al 15% DTO)
+            (Chándales rebajados al 15% DTO)
           </span>
         </p>
 

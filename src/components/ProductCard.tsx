@@ -103,44 +103,43 @@ export default function ProductCard({ product }: Props) {
             </p>
           </div>
 
-          {/* ETIQUETAS INFORMATIVAS (NUEVO) */}
+          {/* ETIQUETAS INFORMATIVAS */}
           <div className="flex flex-wrap gap-1.5 pt-1">
-            {/* Tipo de prenda (si no es camiseta genérica, o se puede mostrar siempre para mayor claridad) */}
             {product.product_type && (
               <span className="rounded-md bg-gray-100 px-2 py-0.5 text-[10px] sm:text-xs font-semibold text-gray-700">
                 {product.product_type}
               </span>
             )}
 
-            {/* Audiencia (Adulto, Niño, Mujer) */}
             {product.audience && (
               <span className="rounded-md bg-brand-navy/5 px-2 py-0.5 text-[10px] sm:text-xs font-semibold text-brand-navy">
                 {product.audience}
               </span>
             )}
 
-            {/* Versión (Fan / Player) */}
             {product.version && (
               <span className="rounded-md border border-brand-gold/40 bg-brand-gold/10 px-2 py-0.5 text-[10px] sm:text-xs font-bold text-brand-navy">
-                {product.version === "Player" ? "Player Version" : "Fan Version"}
+                {product.version === "Player"
+                  ? "Player Version"
+                  : "Fan Version"}
               </span>
             )}
           </div>
 
           {/* FOOTER (Precios y Botón) */}
-          <div className="flex items-center justify-between mt-2 pt-2 border-t border-gray-100">
-            <div className="flex flex-col">
+          <div className="flex items-center justify-between mt-2 pt-2 border-t border-gray-100 gap-2">
+            <div className="flex flex-col min-w-0">
               {hasDiscount ? (
-                <div className="flex items-baseline gap-1.5">
-                  <p className="text-xl sm:text-2xl font-black tracking-tight text-red-600">
+                <div className="flex flex-col">
+                  <p className="text-xl sm:text-2xl font-black tracking-tight text-red-600 leading-tight">
                     {finalPrice.toFixed(2).replace(".", ",")}€
                   </p>
-                  <p className="text-xs sm:text-sm font-semibold text-gray-400 line-through">
+                  <p className="text-xs sm:text-sm font-semibold text-gray-400 line-through leading-none -mt-0.5">
                     {Number(product.price).toFixed(2).replace(".", ",")}€
                   </p>
                 </div>
               ) : (
-                <p className="text-xl sm:text-2xl font-bold tracking-tight text-brand-navy">
+                <p className="text-xl sm:text-2xl font-bold tracking-tight text-brand-navy leading-tight">
                   {Number(product.price).toFixed(2).replace(".", ",")}€
                 </p>
               )}
@@ -148,11 +147,13 @@ export default function ProductCard({ product }: Props) {
 
             <span
               className="
+                whitespace-nowrap
+                shrink-0
                 rounded-full
                 bg-brand-navy
                 px-3
                 py-1.5
-                sm:px-4
+                sm:px-3.5
                 sm:py-2
                 text-xs
                 sm:text-sm
