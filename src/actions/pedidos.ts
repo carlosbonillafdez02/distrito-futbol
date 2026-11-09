@@ -101,7 +101,7 @@ export async function guardarPedidoPayPal(
 
         const { data: emailData, error: emailError } = await resend.emails.send(
           {
-            from: "Distrito Fútbol <distritofutbol12@gmail.com>",
+            from: "Distrito Fútbol <info@distrito-futbol.com>",
             to: sendTo,
             subject: `Confirmación de tu pedido de Distrito Fútbol`,
             react: OrderConfirmationEmail({
