@@ -24,6 +24,12 @@ export default function OrderConfirmationEmail({
   total = 0,
   items = [],
 }: Props) {
+  // Función para formatear o acortar el ID del pedido si es muy largo/feo
+  const formattedOrderId =
+    String(orderId).length > 8
+      ? `#...${String(orderId).slice(-6)}`
+      : `#${orderId}`;
+
   return (
     <Html>
       <Head />
@@ -37,13 +43,14 @@ export default function OrderConfirmationEmail({
           </Text>
 
           <Text style={paragraph}>
-            Hemos recibido correctamente tu pedido <strong>#{orderId}</strong> y
-            ya estamos preparándolo con todo el cuidado en nuestros talleres
-            para que puedas lucir tu nueva camiseta lo antes posible.
+            Hemos recibido tu pedido correctamente bajo la referencia{" "}
+            <span style={orderBadge}>{formattedOrderId}</span>. Ya nos hemos
+            puesto manos a la obra en nuestros talleres para prepararlo todo con
+            el máximo cuidado.
           </Text>
 
           <Section style={orderSummaryBox}>
-            <Text style={summaryTitle}>Resumen del pedido</Text>
+            <Text style={summaryTitle}>Resumen de tu pedido</Text>
 
             <table style={table}>
               <thead>
@@ -68,13 +75,19 @@ export default function OrderConfirmationEmail({
                             <span> • Versión: {item.product.version}</span>
                           )}
                           {item.is_full_kit && (
-                            <span> • Kit completo (camisa + pantalón)</span>
+                            <span style={{ display: "block" }}>
+                              Kit completo (camisa + pantalón)
+                            </span>
                           )}
                           {item.left_patch && (
-                            <span> • Parche izq: {item.left_patch}</span>
+                            <span style={{ display: "block" }}>
+                              Parche izq: {item.left_patch}
+                            </span>
                           )}
                           {item.right_patch && (
-                            <span> • Parche der: {item.right_patch}</span>
+                            <span style={{ display: "block" }}>
+                              Parche der: {item.right_patch}
+                            </span>
                           )}
                           {item.custom_name && item.custom_number && (
                             <div style={customPrint}>
@@ -100,9 +113,13 @@ export default function OrderConfirmationEmail({
           </Section>
 
           <Text style={paragraph}>
-            Si tienes cualquier duda sobre tu envío o tu pedido, puedes
-            responder directamente a este correo o contactarnos por nuestras
-            redes sociales. Estaremos encantados de ayudarte.
+            Te avisaremos de nuevo por aquí en cuanto el paquete salga hacia su
+            destino. Si tienes cualquier consulta sobre tu pedido, puedes
+            responder directamente a este correo o escribirnos a{" "}
+            <a href="mailto:info@distrito-futbol.com" style={linkStyle}>
+              info@distrito-futbol.com
+            </a>
+            .
           </Text>
 
           <Text style={paragraph}>
@@ -121,7 +138,7 @@ export default function OrderConfirmationEmail({
   );
 }
 
-// Estilos estéticos y limpios
+// Estilos limpios y profesionales
 const main = {
   backgroundColor: "#f4f5f7",
   fontFamily: "Arial, sans-serif",
@@ -150,6 +167,15 @@ const paragraph = {
   fontSize: "15px",
   lineHeight: "24px",
   marginBottom: "16px",
+};
+
+const orderBadge = {
+  backgroundColor: "#f1f5f9",
+  color: "#0f172a",
+  padding: "2px 8px",
+  borderRadius: "6px",
+  fontSize: "14px",
+  fontWeight: "700",
 };
 
 const orderSummaryBox = {
@@ -265,6 +291,12 @@ const totalAmount = {
   fontWeight: "800",
   color: "#0f172a",
   float: "right" as const,
+};
+
+const linkStyle = {
+  color: "#ef4444",
+  textDecoration: "underline",
+  fontWeight: "600",
 };
 
 const divider = {
