@@ -15,7 +15,12 @@ import {
   ChevronRight,
   HelpCircle,
 } from "lucide-react";
-import { EMAIL_URL, INSTAGRAM_URL, TIKTOK_URL } from "@/lib/constants";
+import {
+  CONTACT_EMAIL,
+  EMAIL_URL,
+  INSTAGRAM_URL,
+  TIKTOK_URL,
+} from "@/lib/constants";
 
 type Props = {
   products: Product[];
@@ -854,7 +859,7 @@ export default function CatalogClient({ products }: Props) {
                   href={EMAIL_URL}
                   className="rounded-full bg-brand-navy px-5 py-2.5 text-xs sm:text-sm font-semibold text-white transition-all hover:bg-brand-navy-light hover:scale-105 flex items-center gap-1.5"
                 >
-                  <Mail size={14} /> Correo
+                  <Mail size={14} /> {CONTACT_EMAIL}
                 </a>
                 <button
                   onClick={clearFilters}

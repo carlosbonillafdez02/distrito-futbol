@@ -64,4 +64,8 @@ export const AVAILABLE_PATCHES = [
 // REDES SOCIALES y CONTACTO
 export const INSTAGRAM_URL = "https://instagram.com/distritofutbol_es";
 export const TIKTOK_URL = "https://www.tiktok.com/@distritofutbol_es";
-export const EMAIL_URL = "mailto:distritofutbol12@gmail.com";
+export const CONTACT_EMAIL = "info@distrito-futbol.com";
+export const EMAIL_URL =
+  "https://mail.google.com/mail/?view=cm&fs=1&to=" +
+  CONTACT_EMAIL +
+  "&su=Consulta&body=Hola,%20tengo%20una%20consulta...";

@@ -8,7 +8,7 @@ import {
   Camera,
   Music2,
 } from "lucide-react";
-import { EMAIL_URL, INSTAGRAM_URL, TIKTOK_URL } from "@/lib/constants";
+import { CONTACT_EMAIL, INSTAGRAM_URL, TIKTOK_URL } from "@/lib/constants";
 
 export default function Footer() {
   return (
@@ -124,11 +124,13 @@ export default function Footer() {
           <div className="mt-5 space-y-4 text-sm text-gray-500">
             {/* EMAIL */}
             <a
-              href={EMAIL_URL}
+              href={`https://mail.google.com/mail/?view=cm&fs=1&to=${CONTACT_EMAIL}`}
+              target="_blank"
+              rel="noopener noreferrer"
               className="flex items-center gap-3 transition hover:text-brand-navy"
             >
               <Mail className="h-4 w-4" />
-              <span>Correo</span>
+              <span>{CONTACT_EMAIL}</span>
             </a>
 
             {/* INSTAGRAM */}
