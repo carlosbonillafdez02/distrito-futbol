@@ -608,38 +608,49 @@ export default function CatalogClient({ products }: Props) {
             </div>
 
             {/* 5. FILTRO DE COMPETICIONES (DINÁMICO) */}
-            {availableLeagues.length > 0 && (
-              <div>
-                <h3 className="mb-4 border-b border-gray-200 pb-2 text-sm font-extrabold uppercase tracking-widest text-brand-navy">
-                  Competición
-                </h3>
-                <div className="flex flex-col gap-2 max-h-40 overflow-y-auto">
-                  <button
-                    onClick={() => updateFilter("league", "")}
-                    className={`text-left text-sm transition-colors ${
-                      currentLeague === ""
-                        ? "font-bold text-brand-navy"
-                        : "text-gray-500 hover:text-brand-navy"
-                    }`}
-                  >
-                    Todas las competiciones
-                  </button>
-                  {availableLeagues.map((league) => (
-                    <button
-                      key={league}
-                      onClick={() => updateFilter("league", league)}
-                      className={`text-left text-sm transition-colors ${
-                        currentLeague === league
-                          ? "font-bold text-brand-navy"
-                          : "text-gray-500 hover:text-brand-navy"
-                      }`}
-                    >
-                      {league}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
+            {availableLeagues.length > 0 &&
+              (() => {
+                // Ordenar situando "Selecciones" en la primera posición si existe
+                const sortedLeagues = [...availableLeagues].sort((a, b) => {
+                  if (a === "Selecciones") return -1;
+                  if (b === "Selecciones") return 1;
+                  return a.localeCompare(b);
+                });
+
+                return (
+                  <div>
+                    <h3 className="mb-4 border-b border-gray-200 pb-2 text-sm font-extrabold uppercase tracking-widest text-brand-navy">
+                      Competición
+                    </h3>
+                    <div className="flex flex-col gap-2 max-h-40 overflow-y-auto">
+                      <button
+                        onClick={() => updateFilter("league", "")}
+                        className={`text-left text-sm transition-colors ${
+                          currentLeague === ""
+                            ? "font-bold text-brand-navy"
+                            : "text-gray-500 hover:text-brand-navy"
+                        }`}
+                      >
+                        Todas las competiciones
+                      </button>
+
+                      {sortedLeagues.map((league) => (
+                        <button
+                          key={league}
+                          onClick={() => updateFilter("league", league)}
+                          className={`text-left text-sm transition-colors ${
+                            currentLeague === league
+                              ? "font-bold text-brand-navy"
+                              : "text-gray-500 hover:text-brand-navy"
+                          }`}
+                        >
+                          {league}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })()}
 
             {/* 6. FILTRO DE EQUIPOS (DINÁMICO) */}
             {availableTeams.length > 0 && (
