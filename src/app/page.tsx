@@ -27,15 +27,17 @@ export default async function HomePage() {
       <Navbar />
       <Hero />
 
-      <Suspense
-        fallback={
-          <div className="py-24 text-center font-medium text-gray-500">
-            Cargando catálogo...
-          </div>
-        }
-      >
-        <CatalogClient products={products ?? []} />
-      </Suspense>
+      <div id="catalogo">
+        <Suspense
+          fallback={
+            <div className="py-24 text-center font-medium text-gray-500">
+              Cargando catálogo...
+            </div>
+          }
+        >
+          <CatalogClient products={products ?? []} />
+        </Suspense>
+      </div>
 
       <Footer />
     </main>

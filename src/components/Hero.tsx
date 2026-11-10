@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
 
 interface TimeLeft {
   days: number;
@@ -47,6 +46,13 @@ export default function Hero() {
     return () => clearInterval(timer);
   }, []);
 
+  const scrollToCatalog = () => {
+    const element = document.getElementById("catalogo");
+    if (element) {
+      element.scrollIntoView({ behavior: "smooth" });
+    }
+  };
+
   return (
     <section className="flex min-h-[88vh] items-center justify-center px-6 py-10 bg-brand-navy">
       <div className="max-w-3xl text-center">
@@ -58,7 +64,7 @@ export default function Hero() {
 
         {/* Titular Impactante */}
         <h1 className="mb-5 text-4xl font-black leading-tight text-white sm:text-5xl md:text-6xl">
-          <span className="bg-gradient-to-r from-red-500 to-red-400 bg-clip-text text-transparent">
+          <span className="bg-linear-to-r from-red-500 to-red-400 bg-clip-text text-transparent">
             25% DTO
           </span>{" "}
           EN TODO EL CATÁLOGO
@@ -68,7 +74,7 @@ export default function Hero() {
         <div
           className={`mb-6 flex justify-center gap-2 sm:gap-4 transition-opacity duration-300 ${mounted ? "opacity-100" : "opacity-0"}`}
         >
-          <div className="flex flex-col items-center rounded-2xl bg-white/10 px-3 py-2 sm:px-4 sm:py-2.5 backdrop-blur-md border border-white/10 min-w-[60px] sm:min-w-[75px]">
+          <div className="flex flex-col items-center rounded-2xl bg-white/10 px-3 py-2 sm:px-4 sm:py-2.5 backdrop-blur-md border border-white/10 min-w-15 sm:min-w-18.75">
             <span className="text-2xl sm:text-3xl font-black text-white leading-none">
               {String(timeLeft.days).padStart(2, "0")}
             </span>
@@ -77,7 +83,7 @@ export default function Hero() {
             </span>
           </div>
 
-          <div className="flex flex-col items-center rounded-2xl bg-white/10 px-3 py-2 sm:px-4 sm:py-2.5 backdrop-blur-md border border-white/10 min-w-[60px] sm:min-w-[75px]">
+          <div className="flex flex-col items-center rounded-2xl bg-white/10 px-3 py-2 sm:px-4 sm:py-2.5 backdrop-blur-md border border-white/10 min-w-15 sm:min-w-18.75">
             <span className="text-2xl sm:text-3xl font-black text-white leading-none">
               {String(timeLeft.hours).padStart(2, "0")}
             </span>
@@ -86,7 +92,7 @@ export default function Hero() {
             </span>
           </div>
 
-          <div className="flex flex-col items-center rounded-2xl bg-white/10 px-3 py-2 sm:px-4 sm:py-2.5 backdrop-blur-md border border-white/10 min-w-[60px] sm:min-w-[75px]">
+          <div className="flex flex-col items-center rounded-2xl bg-white/10 px-3 py-2 sm:px-4 sm:py-2.5 backdrop-blur-md border border-white/10 min-w-15 sm:min-w-18.75">
             <span className="text-2xl sm:text-3xl font-black text-white leading-none">
               {String(timeLeft.minutes).padStart(2, "0")}
             </span>
@@ -95,7 +101,7 @@ export default function Hero() {
             </span>
           </div>
 
-          <div className="flex flex-col items-center rounded-2xl bg-white/10 px-3 py-2 sm:px-4 sm:py-2.5 backdrop-blur-md border border-white/10 min-w-[60px] sm:min-w-[75px]">
+          <div className="flex flex-col items-center rounded-2xl bg-white/10 px-3 py-2 sm:px-4 sm:py-2.5 backdrop-blur-md border border-white/10 min-w-15 sm:min-w-18.75">
             <span className="text-2xl sm:text-3xl font-black text-red-400 leading-none animate-pulse">
               {String(timeLeft.seconds).padStart(2, "0")}
             </span>
@@ -115,13 +121,12 @@ export default function Hero() {
         </p>
 
         <div>
-          <Link
-            href="/#catalogo"
-            scroll={true}
-            className="inline-block w-full sm:w-auto rounded-full bg-red-600 px-9 py-4 text-sm sm:text-base font-black tracking-wide text-white transition hover:scale-105 hover:bg-red-700 shadow-xl shadow-red-600/40 uppercase"
+          <button
+            onClick={scrollToCatalog}
+            className="inline-block w-full sm:w-auto rounded-full bg-red-600 px-9 py-4 text-sm sm:text-base font-black tracking-wide text-white transition hover:scale-105 hover:bg-red-700 shadow-xl shadow-red-600/40 uppercase cursor-pointer"
           >
             Aprovechar 25% Descuento
-          </Link>
+          </button>
         </div>
       </div>
     </section>
