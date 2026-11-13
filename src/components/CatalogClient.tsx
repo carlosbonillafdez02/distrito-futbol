@@ -37,6 +37,46 @@ const normalizeText = (text: string | null | undefined): string => {
     .toLowerCase();
 };
 
+// Determina si un producto pertenece a la temporada actual (2026/27 o no Retro)
+const isCurrentSeason = (p: Product): boolean => {
+  const name = normalizeText(p.name);
+  const category = normalizeText(p.category);
+  const tags = (p.tags || []).map((t: string) => normalizeText(t));
+
+  if (
+    name.includes("2026/27") ||
+    name.includes("26/27") ||
+    name.includes("2026-27") ||
+    tags.some((t) => t.includes("2026/27") || t.includes("26/27"))
+  ) {
+    return true;
+  }
+
+  // Si tiene categoría definida y no es "retro", es equipación de temporada actual
+  if (category && category !== "retro") {
+    return true;
+  }
+
+  return false;
+};
+
+// Determina si es una camiseta de mujer
+const isWomanProduct = (p: Product): boolean => {
+  const audience = normalizeText(p.audience);
+  const name = normalizeText(p.name);
+  return audience === "mujer" || audience === "woman" || name.includes("mujer");
+};
+
+// Prioridad secundaria dentro de la temporada actual (Local -> Visitante -> Tercera -> Resto)
+const getKitOrderPriority = (p: Product): number => {
+  const name = normalizeText(p.name);
+  if (name.includes("local") || name.includes("primera")) return 0;
+  if (name.includes("visitante") || name.includes("segunda")) return 1;
+  if (name.includes("tercera")) return 2;
+  if (name.includes("cuarta") || name.includes("portero")) return 3;
+  return 4;
+};
+
 export default function CatalogClient({ products }: Props) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -338,7 +378,10 @@ export default function CatalogClient({ products }: Props) {
       );
     });
 
-    // Ordenar productos: Real Madrid, Barcelona, Atlético de Madrid y luego alfabético por equipo y nombre
+    // Ordenar productos:
+    // 1. Equipos prioritarios (Real Madrid -> FC Barcelona -> Atlético de Madrid -> Resto alfabético)
+    // 2. Dentro de cada equipo: primero temporada actual (no Mujer y no Retro), luego Retro, y al final Mujer
+    // 3. Dentro del mismo bloque: Local -> Visitante -> Tercera -> alfabético por nombre
     return filtered.sort((a, b) => {
       const teamA = normalizeText(a.team);
       const teamB = normalizeText(b.team);
@@ -357,6 +400,21 @@ export default function CatalogClient({ products }: Props) {
 
       const teamCompare = (a.team || "").localeCompare(b.team || "");
       if (teamCompare !== 0) return teamCompare;
+
+      // Las de mujer van al final de cada equipo (priority 1 para mujer, 0 para las demás)
+      const womanA = isWomanProduct(a) ? 1 : 0;
+      const womanB = isWomanProduct(b) ? 1 : 0;
+      if (womanA !== womanB) return womanA - womanB;
+
+      // Priorizar temporada actual frente a Retro dentro del mismo equipo (excluyendo mujer que ya va al final)
+      const currentA = isCurrentSeason(a) ? 0 : 1;
+      const currentB = isCurrentSeason(b) ? 0 : 1;
+      if (currentA !== currentB) return currentA - currentB;
+
+      // Ordenar por tipo de equipación (Local -> Visitante -> Tercera)
+      const kitA = getKitOrderPriority(a);
+      const kitB = getKitOrderPriority(b);
+      if (kitA !== kitB) return kitA - kitB;
 
       return (a.name || "").localeCompare(b.name || "");
     });
