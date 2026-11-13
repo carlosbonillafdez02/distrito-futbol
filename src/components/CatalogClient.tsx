@@ -28,6 +28,15 @@ type Props = {
 
 const ITEMS_PER_PAGE = 12;
 
+// Función auxiliar para eliminar tildes y pasar a minúsculas en las búsquedas
+const normalizeText = (text: string | null | undefined): string => {
+  if (!text) return "";
+  return text
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+};
+
 export default function CatalogClient({ products }: Props) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -200,7 +209,7 @@ export default function CatalogClient({ products }: Props) {
   }, [localSearch, currentSearch]);
 
   // ==========================================
-  // LÓGICA DE FILTRADO Y ENCADENAMIENTO DINÁMICO
+  // LÓGICA DE FILTRADO Y ORDENACIÓN PERSONALIZADA
   // ==========================================
 
   const availableProductTypes = useMemo(() => {
@@ -217,7 +226,7 @@ export default function CatalogClient({ products }: Props) {
     return Array.from(new Set(categories)).sort();
   }, [products]);
 
-  // Competiciones dinámicas (dependencias explícitas para evitar avisos de eslint)
+  // Competiciones dinámicas
   const availableLeagues = useMemo(() => {
     const base = products.filter((p) => {
       if (currentProductType && p.product_type !== currentProductType)
@@ -243,7 +252,7 @@ export default function CatalogClient({ products }: Props) {
     currentVersion,
   ]);
 
-  // Equipos dinámicos (dependencias explícitas para evitar avisos de eslint)
+  // Equipos dinámicos ordenados con Real Madrid, Barcelona y Atlético de Madrid primero
   const availableTeams = useMemo(() => {
     const base = products.filter((p) => {
       if (currentProductType && p.product_type !== currentProductType)
@@ -261,7 +270,25 @@ export default function CatalogClient({ products }: Props) {
       return true;
     });
     const teams = base.map((p) => p.team).filter(Boolean) as string[];
-    return Array.from(new Set(teams)).sort();
+    const uniqueTeams = Array.from(new Set(teams));
+
+    return uniqueTeams.sort((a, b) => {
+      const teamA = normalizeText(a);
+      const teamB = normalizeText(b);
+
+      const getPriority = (t: string) => {
+        if (t.includes("real madrid")) return 0;
+        if (t.includes("barcelona")) return 1;
+        if (t.includes("atletico")) return 2;
+        return 3;
+      };
+
+      const pA = getPriority(teamA);
+      const pB = getPriority(teamB);
+
+      if (pA !== pB) return pA - pB;
+      return a.localeCompare(b);
+    });
   }, [
     products,
     currentProductType,
@@ -272,14 +299,16 @@ export default function CatalogClient({ products }: Props) {
   ]);
 
   const filteredProducts = useMemo(() => {
-    return products.filter((p) => {
+    const normalizedSearch = normalizeText(currentSearch);
+
+    const filtered = products.filter((p) => {
       const matchSearch =
         currentSearch === "" ||
-        p.name?.toLowerCase().includes(currentSearch.toLowerCase()) ||
-        p.team?.toLowerCase().includes(currentSearch.toLowerCase()) ||
+        normalizeText(p.name).includes(normalizedSearch) ||
+        normalizeText(p.team).includes(normalizedSearch) ||
         (p.tags &&
           p.tags.some((tag: string) =>
-            tag.toLowerCase().includes(currentSearch.toLowerCase()),
+            normalizeText(tag).includes(normalizedSearch),
           ));
 
       const matchProductType =
@@ -307,6 +336,29 @@ export default function CatalogClient({ products }: Props) {
         matchGender &&
         matchVersion
       );
+    });
+
+    // Ordenar productos: Real Madrid, Barcelona, Atlético de Madrid y luego alfabético por equipo y nombre
+    return filtered.sort((a, b) => {
+      const teamA = normalizeText(a.team);
+      const teamB = normalizeText(b.team);
+
+      const getPriority = (t: string) => {
+        if (t.includes("real madrid")) return 0;
+        if (t.includes("barcelona")) return 1;
+        if (t.includes("atletico")) return 2;
+        return 3;
+      };
+
+      const pA = getPriority(teamA);
+      const pB = getPriority(teamB);
+
+      if (pA !== pB) return pA - pB;
+
+      const teamCompare = (a.team || "").localeCompare(b.team || "");
+      if (teamCompare !== 0) return teamCompare;
+
+      return (a.name || "").localeCompare(b.name || "");
     });
   }, [
     products,
@@ -615,7 +667,6 @@ export default function CatalogClient({ products }: Props) {
             {/* 5. FILTRO DE COMPETICIONES (DINÁMICO) */}
             {availableLeagues.length > 0 &&
               (() => {
-                // Ordenar situando "Selecciones" en la primera posición si existe
                 const sortedLeagues = [...availableLeagues].sort((a, b) => {
                   if (a === "Selecciones") return -1;
                   if (b === "Selecciones") return 1;
