@@ -8,10 +8,11 @@ import Footer from "@/components/Footer";
 import { useCart } from "@/context/CartContext";
 import { useState } from "react";
 
-// Importaciones para PayPal, Base de datos y Tipos
+// Pago y precios
 import PayPalButton from "@/components/PayPalButton";
-import { PayPalOrderDetails } from "@/types/paypal";
-import { guardarPedidoPayPal } from "@/actions/pedidos";
+import { confirmarPagoPayPal, iniciarPagoPayPal } from "@/actions/pedidos";
+import { calcularEnvio, FREE_SHIPPING_THRESHOLD } from "@/lib/precios";
+import { LineaPedido } from "@/types/cart";
 
 export default function CartPage() {
   const router = useRouter();
@@ -28,28 +29,46 @@ export default function CartPage() {
   // Estado para guardar la nota del cliente
   const [note, setNote] = useState("");
 
-  // Lógica de cálculo de envío
-  const FREE_SHIPPING_THRESHOLD = 5;
-  const SHIPPING_COST = 6.99;
+  const [paymentError, setPaymentError] = useState<string | null>(null);
 
-  const isFreeShipping = totalItems >= FREE_SHIPPING_THRESHOLD;
-  const currentShippingCost = isFreeShipping ? 0 : SHIPPING_COST;
+  const currentShippingCost = calcularEnvio(totalItems);
+  const isFreeShipping = currentShippingCost === 0;
   const finalTotal = totalPrice + currentShippingCost;
   const itemsNeededForFreeShipping = FREE_SHIPPING_THRESHOLD - totalItems;
 
-  const handlePaymentSuccess = async (details: PayPalOrderDetails) => {
+  const getLineas = (): LineaPedido[] =>
+    cart.map((item) => ({
+      product_id: item.product.id,
+      quantity: item.quantity,
+      size: item.size,
+      is_full_kit: item.is_full_kit,
+      left_patch: item.left_patch,
+      right_patch: item.right_patch,
+      custom_name: item.custom_name,
+      custom_number: item.custom_number,
+    }));
+
+  const handleCreateOrder = async () => {
+    setPaymentError(null);
+    const res = await iniciarPagoPayPal(getLineas(), finalTotal.toFixed(2));
+    if (!res.success) {
+      setPaymentError(res.error);
+      throw new Error(res.error);
+    }
+    return res.orderId;
+  };
+
+  const handleApprove = async (orderId: string) => {
     setIsProcessing(true);
-
-    const res = await guardarPedidoPayPal(details, cart, finalTotal, note);
-
-    setIsProcessing(false);
-
-    if (res.success) {
-      router.push("/success");
-    } else {
-      alert(
-        "El pago se realizó, pero hubo un error al guardar el pedido. Contáctanos por favor.",
-      );
+    try {
+      const res = await confirmarPagoPayPal(orderId, getLineas(), note);
+      if (res.success) {
+        router.push("/success");
+      } else {
+        setPaymentError(res.error);
+      }
+    } finally {
+      setIsProcessing(false);
     }
   };
 
@@ -323,11 +342,23 @@ export default function CartPage() {
 
               {/* Botón de Pago PayPal */}
               <div className="relative z-0 mt-6">
+                {paymentError && (
+                  <p
+                    role="alert"
+                    className="mb-4 rounded-2xl bg-red-50 p-4 text-sm font-semibold text-red-600"
+                  >
+                    {paymentError}
+                  </p>
+                )}
                 <PayPalButton
-                  amount={finalTotal}
-                  onSuccess={handlePaymentSuccess}
+                  createOrder={handleCreateOrder}
+                  onApprove={handleApprove}
                   onError={() =>
-                    alert("Hubo un problema al procesar el pago con PayPal.")
+                    setPaymentError(
+                      (actual) =>
+                        actual ??
+                        "Hubo un problema con PayPal. Si ves un cargo en tu cuenta, contáctanos antes de volver a pagar.",
+                    )
                   }
                 />
               </div>
