@@ -6,15 +6,8 @@ import { Product } from "@/types/product";
 import { CartItem } from "@/types/cart";
 import { PRICING_ADDONS, AVAILABLE_PATCHES } from "@/lib/constants";
 import { ChevronDown, Check, Ruler, Info } from "lucide-react";
+import { calcularPrecioUnitario, getSizeExtraPrice } from "@/lib/precios";
 import SizeGuideModal from "@/components/SizeGuideModal";
-
-// 💡 HELPER: Función para calcular el sobrecoste de tallas grandes
-const getSizeExtraPrice = (sizeName: string) => {
-  if (sizeName === "XXL") return 1;
-  if (sizeName === "3XL") return 2;
-  if (sizeName === "4XL") return 3;
-  return 0;
-};
 
 type Props = {
   product: Product;
@@ -53,52 +46,18 @@ export default function ProductOptions({
   const isPatchesDisabled = !productAllowsPatches;
 
   // 3. Handlers & Efectos
-  const currentPrice = useMemo(() => {
-    // 🏷️ Precio base del producto con el descuento aplicado (si lo tiene)
-    const rawPrice = Number(product.price) || 0;
-    const discount = product.discount || 0;
-    const discountedBasePrice =
-      discount > 0 ? rawPrice - (rawPrice * discount) / 100 : rawPrice;
-
-    let newPrice = discountedBasePrice;
-
-    // 💰 Añadimos el sobrecoste por talla extra grande (XXL, 3XL, 4XL...)
-    newPrice += getSizeExtraPrice(size);
-
-    // Solo añadimos el suplemento de kit completo si es adulto y lo quiere
-    if (!isKid && wantsFullKit && productAllowsFullKit) {
-      newPrice += PRICING_ADDONS.ADULT_FULL_KIT;
-    }
-
-    if (leftPatch.id !== "none" && !isPatchesDisabled) {
-      newPrice += PRICING_ADDONS.PATCH;
-    }
-    if (rightPatch.id !== "none" && !isPatchesDisabled) {
-      newPrice += PRICING_ADDONS.PATCH;
-    }
-
-    if (
-      product.is_customizable &&
-      (customName.trim() !== "" || customNumber.trim() !== "")
-    ) {
-      newPrice += PRICING_ADDONS.CUSTOM_NAME_NUMBER;
-    }
-
-    return newPrice;
-  }, [
-    product.price,
-    product.discount, // 👈 Añadido a las dependencias
-    product.is_customizable,
-    isPatchesDisabled,
-    isKid,
-    wantsFullKit,
-    productAllowsFullKit,
-    leftPatch,
-    rightPatch,
-    customName,
-    customNumber,
-    size,
-  ]);
+  const currentPrice = useMemo(
+    () =>
+      calcularPrecioUnitario(product, {
+        size,
+        is_full_kit: wantsFullKit,
+        left_patch: leftPatch.name,
+        right_patch: rightPatch.name,
+        custom_name: customName,
+        custom_number: customNumber,
+      }),
+    [product, size, wantsFullKit, leftPatch, rightPatch, customName, customNumber],
+  );
 
   useEffect(() => {
     onPriceChange(currentPrice);

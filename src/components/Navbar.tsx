@@ -2,27 +2,18 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { ShoppingCart, Percent } from "lucide-react";
+import { ShoppingCart } from "lucide-react";
 import { useCart } from "@/context/CartContext";
+import { FREE_SHIPPING_THRESHOLD } from "@/lib/precios";
 
 export default function Navbar() {
   const { totalItems } = useCart();
 
   return (
     <header className="sticky top-0 z-50">
-      {/* BANNER PROMOCIONAL BLACK FRIDAY */}
-      <div className="bg-red-600 px-4 py-2 text-center text-xs font-black uppercase tracking-wider text-white">
-        <span className="inline-flex items-center gap-1.5 flex-wrap justify-center">
-          <Percent size={14} className="animate-pulse shrink-0" />
-          <span>
-            Black Friday • <strong>25% DTO EN TODO EL CATÁLOGO</strong>{" "}
-            <span className="opacity-90 font-medium text-[11px] lowercase tracking-normal">
-              (*excepto chándales al 15%)
-            </span>{" "}
-            | Envío GRATIS a partir de 5 productos
-          </span>
-        </span>
-      </div>
+      <p className="bg-brand-navy px-4 py-2 text-center text-xs font-bold uppercase tracking-wider text-white">
+        Envío gratis a partir de {FREE_SHIPPING_THRESHOLD} productos
+      </p>
 
       <nav className="border-b border-gray-100 bg-white/90 backdrop-blur-md">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-4">

@@ -20,3 +20,15 @@ export interface CartItem {
   custom_name?: string;
   custom_number?: string;
 }
+
+// Lo único que el navegador envía al servidor al pagar: sin precios
+export type LineaPedido = Pick<
+  CartItem,
+  | "quantity"
+  | "size"
+  | "is_full_kit"
+  | "left_patch"
+  | "right_patch"
+  | "custom_name"
+  | "custom_number"
+> & { product_id: string };

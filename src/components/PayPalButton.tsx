@@ -1,20 +1,25 @@
 "use client";
 
-import { PayPalScriptProvider, PayPalButtons } from "@paypal/react-paypal-js";
-import { PayPalOrderDetails } from "@/types/paypal";
+import { useEffect, useRef } from "react";
+import { PayPalButtons, PayPalScriptProvider } from "@paypal/react-paypal-js";
 
 type PayPalButtonProps = {
-  amount: number;
-  onSuccess: (details: PayPalOrderDetails) => void;
-  onError?: (err: Record<string, unknown> | Error) => void;
+  /** Crea la orden en el servidor y devuelve su ID */
+  createOrder: () => Promise<string>;
+  /** El cliente ha aprobado el pago; el cobro lo hace el servidor */
+  onApprove: (orderId: string) => Promise<void>;
+  onError: (err: unknown) => void;
 };
 
-export default function PayPalButton({
-  amount,
-  onSuccess,
-  onError,
-}: PayPalButtonProps) {
+export default function PayPalButton(props: PayPalButtonProps) {
   const clientId = process.env.NEXT_PUBLIC_PAYPAL_CLIENT_ID;
+
+  // PayPal se queda con las funciones del primer render. La ref hace que use
+  // siempre las actuales aunque cambie el carrito.
+  const latest = useRef(props);
+  useEffect(() => {
+    latest.current = props;
+  });
 
   if (!clientId) {
     return (
@@ -26,41 +31,15 @@ export default function PayPalButton({
 
   return (
     <PayPalScriptProvider
-      options={{
-        clientId: clientId,
-        currency: "EUR",
-        intent: "capture",
-      }}
+      options={{ clientId, currency: "EUR", intent: "capture" }}
     >
       <PayPalButtons
-        style={{
-          layout: "vertical",
-          color: "gold", // Ajustado para encajar con brand-gold (colores nativos soportados: gold, blue, silver, white, black)
-          shape: "rect",
-          label: "pay",
-        }}
-        createOrder={(data, actions) => {
-          return actions.order.create({
-            intent: "CAPTURE",
-            purchase_units: [
-              {
-                amount: {
-                  currency_code: "EUR",
-                  value: amount.toFixed(2),
-                },
-              },
-            ],
-          });
-        }}
-        onApprove={async (data, actions) => {
-          if (!actions.order) return;
-          const details =
-            (await actions.order.capture()) as unknown as PayPalOrderDetails;
-          onSuccess(details);
-        }}
+        style={{ layout: "vertical", color: "gold", shape: "rect", label: "pay" }}
+        createOrder={() => latest.current.createOrder()}
+        onApprove={(data) => latest.current.onApprove(data.orderID)}
         onError={(err) => {
           console.error("Error en el pago de PayPal:", err);
-          if (onError) onError(err as Record<string, unknown>);
+          latest.current.onError(err);
         }}
       />
     </PayPalScriptProvider>
