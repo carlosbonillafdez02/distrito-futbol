@@ -130,7 +130,9 @@ export default function ProductClient({ product }: Props) {
               return (
                 <div className="space-y-2">
                   <div className="flex items-center gap-3">
-                    <p className="text-4xl font-black text-red-600">
+                    <p
+                      className={`text-4xl font-black ${hasDiscount ? "text-red-600" : "text-brand-navy"}`}
+                    >
                       {totalPrice.toFixed(2).replace(".", ",")}€
                     </p>
                     {hasDiscount && (
